@@ -124,7 +124,7 @@ export default function ProductCard({ product, view = 'grid', onQuickView }) {
           {product.urgent && <span className="is-urgent">{c.urgent}</span>}
           {product.status === 'reserved' && <span>{c.reserved}</span>}
           {product.sellerVerified && <span title={(conditionCopy[language] || conditionCopy.pl).profileHint}>{(conditionCopy[language] || conditionCopy.pl).profile}</span>}
-          {!sold && available === 'in_stock' && product.stock <= 2 && <span className="is-low">{c.low}</span>}
+          {!product.isDemo && !sold && available === 'in_stock' && product.stock <= 2 && <span className="is-low">{c.low}</span>}
         </div>
         {specs.length > 0 && (
           <dl className="product-card-specs">

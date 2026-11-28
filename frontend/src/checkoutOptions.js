@@ -5,7 +5,7 @@ export const fulfillmentFallback = {
       { id: 'dpd_courier', carrier: 'DPD', kind: 'courier', priceCents: 1999, etaMin: 1, etaMax: 2 },
       { id: 'pickup_seller', carrier: 'Seller', kind: 'pickup', priceCents: 0, etaMin: 0, etaMax: 0 },
     ],
-    payments: ['card', 'blik', 'google_pay', 'bank_transfer', 'cash_on_delivery', 'cash_on_pickup'],
+    payments: ['cash_on_delivery', 'cash_on_pickup'],
   },
   ua: {
     delivery: [
@@ -16,7 +16,7 @@ export const fulfillmentFallback = {
       { id: 'ukrposhta_courier', carrier: 'Ukrposhta', kind: 'courier', priceCents: 10000, etaMin: 2, etaMax: 5 },
       { id: 'pickup_seller', carrier: 'Seller', kind: 'pickup', priceCents: 0, etaMin: 0, etaMax: 0 },
     ],
-    payments: ['card', 'google_pay', 'bank_transfer', 'cash_on_delivery', 'cash_on_pickup'],
+    payments: ['cash_on_delivery', 'cash_on_pickup'],
   },
   eu: {
     delivery: [
@@ -26,7 +26,7 @@ export const fulfillmentFallback = {
       { id: 'dhl_express', carrier: 'DHL Express', kind: 'courier', priceCents: 1999, etaMin: 1, etaMax: 2 },
       { id: 'pickup_seller', carrier: 'Seller', kind: 'pickup', priceCents: 0, etaMin: 0, etaMax: 0 },
     ],
-    payments: ['card', 'google_pay', 'paypal', 'sepa_transfer', 'cash_on_pickup'],
+    payments: ['cash_on_pickup'],
   },
 };
 

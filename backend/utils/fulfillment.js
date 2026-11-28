@@ -25,9 +25,9 @@ const DELIVERY_OPTIONS = Object.freeze({
 });
 
 const PAYMENT_OPTIONS = Object.freeze({
-  pl: ['card', 'blik', 'google_pay', 'bank_transfer', 'cash_on_delivery', 'cash_on_pickup'],
-  ua: ['card', 'google_pay', 'bank_transfer', 'cash_on_delivery', 'cash_on_pickup'],
-  eu: ['card', 'google_pay', 'paypal', 'sepa_transfer', 'cash_on_pickup'],
+  pl: ['cash_on_delivery', 'cash_on_pickup'],
+  ua: ['cash_on_delivery', 'cash_on_pickup'],
+  eu: ['cash_on_pickup'],
 });
 
 const LEGACY_DEFAULTS = Object.freeze({
@@ -82,7 +82,7 @@ function publicFulfillmentOptions(value) {
   const region = normalizeRegion(value);
   return {
     region,
-    delivery: deliveryOptionsForRegion(region),
+    delivery: deliveryOptionsForRegion(region).filter((option) => paymentOptionsForRegion(region).includes(option.kind === 'pickup' ? 'cash_on_pickup' : 'cash_on_delivery')),
     payments: paymentOptionsForRegion(region),
   };
 }

@@ -208,7 +208,7 @@ function ProductDetails({ id }) {
               ))}
             </div>
           )}
-          <div className="listing-photo-caption"><span>{tabs[3]}</span><b>{activeImage + 1} / {Math.max(1, product.images?.length || 0)}</b></div>
+          <div className="listing-photo-caption"><span>{product.isDemo ? (language === 'uk' ? 'Ілюстративне фото' : language === 'en' ? 'Illustrative photo' : 'Zdjęcie ilustracyjne') : tabs[3]}</span><b>{activeImage + 1} / {Math.max(1, product.images?.length || 0)}</b></div>
         </section>
         <aside className="buy-panel">
           <span className="product-kicker">

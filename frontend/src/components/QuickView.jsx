@@ -82,6 +82,7 @@ export default function QuickView({ product: preview, onClose }) {
           <div className="quick-view-info">
             <small>{categoryLabel(product.category, language)} · {product.location}</small>
             <h2>{product.title}</h2>
+            {product.isDemo && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Приклад оголошення. Фото ілюстративне, товар не продається.' : language === 'en' ? 'Demo listing. Illustrative photo; this item is not for sale.' : 'Oferta demonstracyjna. Zdjęcie ilustracyjne; produkt nie jest na sprzedaż.'}</p>}
             <strong>{formatPrice(product.price, product.currency)}</strong>
             <SupplySummary product={product} language={language} />
             <dl><div><dt>{c.condition}</dt><dd>{t(product.condition === 'new' ? 'new' : 'used')}</dd></div><div><dt>{c.delivery}</dt><dd>{c[product.delivery] || product.delivery}</dd></div>{product.negotiable && <div><dt>{c.trade}</dt><dd>✓</dd></div>}{Object.entries(product.specs || {}).slice(0, 4).map(([key, value]) => <div key={key}><dt>{specLabels[key]?.[language] || key}</dt><dd>{value}</dd></div>)}</dl>

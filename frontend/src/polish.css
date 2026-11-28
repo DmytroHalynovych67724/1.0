@@ -1,0 +1,54 @@
+/* Neutral surfaces let the products and the blue action colour lead. */
+:root { --canvas: #f7f8fa; --canvas-2: #edf0f5; --line: #e0e4eb; }
+html[data-theme='dark'] {
+  --canvas: #101114; --paper: #191b20; --canvas-2: #23262d;
+  --ink: #f0f1f4; --muted: #adb3c0; --line: #333740;
+  --brand: #9bb4ff; --brand-soft: #222b40; --scroll-thumb: #606875;
+  --elevation-soft: 0 6px 22px #00000014;
+  color-scheme: dark;
+}
+.app-header, html[data-theme='dark'] .app-header { background: var(--paper); border-bottom: 1px solid var(--line); }
+.global-search { border: 1px solid var(--line); background: var(--canvas); transition: border-color .18s; }
+.global-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent); }
+.global-search .global-search__submit { background: var(--brand-solid); color: #fff; }
+.storefront-main { background: #edf2fc; border: 1px solid #dde5f3; box-shadow: none; }
+.storefront-copy { padding-top: 46px; padding-bottom: 36px; }
+.storefront-copy h1 { font-weight: 800; }
+.storefront-copy .section-label { color: #58709b; }
+.orbit-two, .art-caption { display: none; }
+.storefront-art .orbit { border-color: #cfdaee; }
+.storefront-side > a { border: 1px solid var(--line); transition: border-color .18s; }
+.promo-used { background: #222a38; }
+.promo-trade { background: #edf0f5; }
+html[data-theme='dark'] .storefront-main { background: #1b1e25; border-color: var(--line); color: var(--ink); }
+html[data-theme='dark'] .storefront-copy h1 em { color: #9bb4ff; }
+html[data-theme='dark'] .storefront-copy p, html[data-theme='dark'] .market-stamp span { color: var(--muted); }
+html[data-theme='dark'] .storefront-copy .section-label { color: #a2acc0; }
+html[data-theme='dark'] .storefront-art .orbit { border-color: #333b4b; }
+html[data-theme='dark'] .promo-used { background: #202329; }
+html[data-theme='dark'] .promo-trade { background: #242830; color: var(--ink); }
+.storefront-products--used { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 32px 0 0; }
+.storefront-products--new { border-top: 1px solid var(--line); padding-top: 32px; }
+.storefront-products .section-head .section-label { display: inline-block; margin-bottom: 9px; color: var(--muted); }
+.product-card-react { box-shadow: none; transition: border-color .18s, box-shadow .18s; }
+.product-card-react__media { background: var(--canvas-2); overflow: hidden; }
+.product-title { line-height: 1.45; letter-spacing: -.015em; }
+.product-card-react .condition { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.product-card-react .product-card-badges span.is-urgent { background: var(--canvas-2); color: var(--muted); }
+.storefront-products .product-card-specs, .storefront-products .product-model-link { display: none; }
+.storefront-products .product-card-badges { margin-bottom: 12px; }
+.primary-button, .storefront-copy .primary-button { background: var(--brand-solid); color: #fff; box-shadow: none; transition: background .18s; }
+.primary-button:disabled { box-shadow: none; }
+.store-category-grid > a, .storefront-brands a, .editorial-grid > a { transition: border-color .18s, background .18s; box-shadow: none; }
+.store-category-grid > a { background: var(--paper); }
+html[data-theme='dark'] .editorial-grid > a { background: var(--paper); color: var(--ink); }
+@media (hover:hover) {
+  .product-card-react:hover { transform: none; border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: var(--elevation-soft); }
+  .storefront-side > a:hover, .store-category-grid > a:hover, .storefront-brands a:hover, .editorial-grid > a:hover { transform: none; border-color: var(--brand); box-shadow: none; }
+  .primary-button:not(:disabled):hover { background: var(--brand-hover); transform: none; box-shadow: none; }
+}
+@media (max-width:600px) { .storefront-copy { padding-top: 26px; padding-bottom: 26px; } .storefront-products--used { padding-top: 24px; } }
+@media (prefers-reduced-motion:reduce) {
+  .app-header *, .storefront *, .product-card-react, .product-card-react *, .primary-button { transition: none !important; }
+  .storefront-side > a:hover, .product-card-react:hover, .store-category-grid a:hover { transform: none; }
+}

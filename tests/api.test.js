@@ -951,8 +951,7 @@ test('checkout exposes regional carriers and validates delivery and payment deta
   assert.equal(options.response.status, 200);
   assert.equal(options.body.region, 'pl');
   assert.equal(options.body.delivery.some((item) => item.id === 'inpost_locker'), true);
-  assert.equal(options.body.payments.includes('blik'), true);
-  assert.equal(options.body.payments.includes('google_pay'), true);
+  assert.deepEqual(options.body.payments, ['cash_on_delivery', 'cash_on_pickup']);
 
   const uaOptions = await request('/api/orders/options?region=ua');
   assert.equal(uaOptions.response.status, 200);
@@ -961,7 +960,8 @@ test('checkout exposes regional carriers and validates delivery and payment deta
 
   const euOptions = await request('/api/orders/options?region=eu');
   assert.equal(euOptions.response.status, 200);
-  assert.equal(euOptions.body.delivery.some((item) => item.id === 'gls_parcelshop'), true);
+  assert.deepEqual(euOptions.body.payments, ['cash_on_pickup']);
+  assert.deepEqual(euOptions.body.delivery.map((item) => item.id), ['pickup_seller']);
 
   const product = await createProduct({
     title: 'Phone with regional delivery',
@@ -971,12 +971,22 @@ test('checkout exposes regional carriers and validates delivery and payment deta
     delivery: 'both',
   });
   const buyer = await registerAndLogin('fulfillment-buyer');
+  const ordersBefore = (await database.getDB().prepare('SELECT COUNT(*) AS total FROM orders').get()).total;
+  for (const method of ['card', 'blik', 'google_pay', 'paypal', 'bank_transfer', 'sepa_transfer']) {
+    const blocked = await request('/api/orders', { method: 'POST', token: buyer.token, body: {
+      items: [{ id: product.id, qty: 1 }], checkout: { deliveryOption: 'pickup_seller', paymentMethod: method },
+    } });
+    assert.equal(blocked.response.status, 400);
+    assert.equal(blocked.body.code, 'PAYMENT_METHOD_UNAVAILABLE');
+  }
+  assert.equal((await database.getDB().prepare('SELECT COUNT(*) AS total FROM orders').get()).total, ordersBefore);
+  assert.equal((await database.getDB().prepare('SELECT stock FROM products WHERE id = ?').get(product.id)).stock, 2);
   const missingPoint = await request('/api/orders', {
     method: 'POST',
     token: buyer.token,
     body: {
       items: [{ id: product.id, qty: 1 }],
-      checkout: { deliveryOption: 'inpost_locker', paymentMethod: 'card' },
+      checkout: { deliveryOption: 'inpost_locker', paymentMethod: 'cash_on_delivery' },
     },
   });
   assert.equal(missingPoint.response.status, 400);
@@ -994,7 +1004,7 @@ test('checkout exposes regional carriers and validates delivery and payment deta
         city: 'Warszawa',
         deliveryPoint: 'WAW01M',
         deliveryOption: 'inpost_locker',
-        paymentMethod: 'blik',
+        paymentMethod: 'cash_on_delivery',
       },
     },
   });
@@ -1003,8 +1013,8 @@ test('checkout exposes regional carriers and validates delivery and payment deta
   assert.equal(created.body.total, 1014.99);
   assert.equal(created.body.checkout.deliveryCarrier, 'InPost');
   assert.equal(created.body.checkout.deliveryKind, 'point');
-  assert.equal(created.body.checkout.paymentMethod, 'blik');
-  assert.equal(created.body.checkout.paymentStatus, 'awaiting_payment');
+  assert.equal(created.body.checkout.paymentMethod, 'cash_on_delivery');
+  assert.equal(created.body.checkout.paymentStatus, 'due_on_delivery');
   assert.equal(created.body.checkout.packageCount, 1);
 });
 
@@ -1309,10 +1319,11 @@ test('daily mini-games issue server-side personal promo codes', async () => {
   const euShipping = await earnShipping(intruder.token, 'eu');
   assert.equal(euShipping.body.maxDiscountCents, 800);
   const euProduct = await createProduct({ title: 'EU delivery cap', region: 'eu', currency: 'EUR', condition: 'new', stock: 2 });
-  const euOrder = await request('/api/orders', { method: 'POST', token: intruder.token, body: { items: [{ id: euProduct.id, qty: 1 }], promoCode: euShipping.body.rewardCode, checkout: { paymentMethod: 'card', deliveryMethod: 'shipping' } } });
-  assert.equal(euOrder.response.status, 201);
-  assert.ok(euOrder.body.shipping > 8);
-  assert.equal(euOrder.body.shippingDiscount, 8);
+  const euOrder = await request('/api/orders', { method: 'POST', token: intruder.token, body: { items: [{ id: euProduct.id, qty: 1 }], promoCode: euShipping.body.rewardCode, checkout: { paymentMethod: 'cash_on_delivery', deliveryMethod: 'shipping' } } });
+  assert.equal(euOrder.response.status, 400);
+  assert.equal(euOrder.body.code, 'PAYMENT_METHOD_UNAVAILABLE');
+  assert.equal((await database.getDB().prepare('SELECT COUNT(*) AS total FROM promo_redemptions WHERE code = ?').get(euShipping.body.rewardCode)).total, 0);
+  assert.equal((await database.getDB().prepare('SELECT stock FROM products WHERE id = ?').get(euProduct.id)).stock, 2);
 
 
   const ticTacToe = await request('/api/rewards/tictactoe', {
@@ -1376,7 +1387,7 @@ test('tic-tac-toe records authoritative moves, isolates players and awards a win
 });
 
 test('full cancellation releases a promo once while partial cancellation keeps it reserved', async () => {
-  const checkout = { paymentMethod: 'card', deliveryMethod: 'shipping' };
+  const checkout = { paymentMethod: 'cash_on_delivery', deliveryMethod: 'shipping' };
   const buyer = await registerAndLogin('cancel-promo');
   const secondSeller = await registerAndLogin('second-promo-seller');
   await request(`/api/staff/users/${secondSeller.user.id}`, { method: 'PATCH', token: adminToken, body: { canSellNew: true, reason: 'Approved test store' } });

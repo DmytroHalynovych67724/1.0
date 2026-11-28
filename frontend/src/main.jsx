@@ -6,6 +6,7 @@ import './styles.css';
 import './storefront.css';
 import './accounts.css';
 import './brand.css';
+import './polish.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
