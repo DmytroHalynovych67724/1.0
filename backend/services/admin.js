@@ -102,6 +102,13 @@ async function ensureAdmin(db, options = {}) {
 
 async function bootstrapAdminFromEnv(db) {
   if (!process.env.ADMIN_PASSWORD) return { created: false, updated: false, skipped: true };
+  // A removed bootstrap account must not reappear when another administrator
+  // already controls the site. Existing administrator credentials stay intact.
+  const config = readAdminConfig();
+  const configured = await db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(config.username);
+  if (!configured && await db.prepare("SELECT id FROM users WHERE role = 'admin' AND accountStatus = 'active' LIMIT 1").get()) {
+    return { created: false, updated: false, skipped: true, reason: 'ADMIN_ALREADY_EXISTS' };
+  }
   return ensureAdmin(db);
 }
 

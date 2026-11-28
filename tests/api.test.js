@@ -1794,3 +1794,15 @@ test('managed showcase fills every category with ordinary demo accounts and cann
   const history=(await request('/api/orders?scope=mine',{token:buyer.token})).body;
   assert.equal(history.length,0);
 });
+
+
+test('startup does not recreate a removed bootstrap account when another admin remains', async () => {
+  const {bootstrapAdminFromEnv}=require('../backend/services/admin');
+  const previous=process.env.ADMIN_USERNAME;
+  try {
+    process.env.ADMIN_USERNAME='removed-bootstrap-admin';
+    const result=await bootstrapAdminFromEnv(database.getDB());
+    assert.equal(result.reason,'ADMIN_ALREADY_EXISTS');
+    assert.equal(await database.getDB().prepare('SELECT id FROM users WHERE username=?').get(process.env.ADMIN_USERNAME),undefined);
+  } finally {process.env.ADMIN_USERNAME=previous;}
+});
