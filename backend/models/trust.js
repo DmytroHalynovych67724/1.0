@@ -16,10 +16,10 @@ async function createReview({ orderId, productId, buyerId, rating, comment }) {
   }
   const item = items.find((entry) => entry.productId === productId || entry.id === productId);
   if (!item) throw new AppError(400, 'PRODUCT_NOT_IN_ORDER', 'Product is not part of this order');
-  const sellerId =
-    item.sellerId ||
-    (await db.prepare('SELECT createdBy FROM products WHERE id = ?').get(productId))?.createdBy;
-  if (!sellerId) throw new AppError(409, 'SELLER_UNAVAILABLE', 'Seller cannot be reviewed');
+  const product = await db.prepare('SELECT createdBy FROM products WHERE id = ?').get(productId);
+  if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+  const sellerId = item.sellerId || product.createdBy;
+  if (!sellerId || sellerId === buyerId) throw new AppError(409, 'SELLER_UNAVAILABLE', 'Seller cannot be reviewed');
   const fulfillment=await db.prepare('SELECT status FROM order_fulfillments WHERE orderId=? AND sellerId=?').get(orderId,sellerId);
   if ((fulfillment?.status || order.status) !== 'completed') throw new AppError(409,'ORDER_NOT_COMPLETED','This seller purchase is not completed');
   const id = uuidv4();

@@ -1,3 +1,4 @@
+import PurchaseReview from '../components/PurchaseReview';
 import { ShipmentSummary, FulfillmentHistory } from '../components/Shipment';
 import SaleTerms, { SaleTermsFields } from '../components/SaleTerms';
 import { preparePhoto } from '../preparePhoto';
@@ -721,12 +722,17 @@ export default function Account() {
   useEffect(() => {
     refresh();
   }, [refresh]);
-  const confirmReceipt=async(orderId,sellerId)=>{
-    if(receiptBusy) return;
+  const confirmReceipt = async (orderId, sellerId) => {
+    if (receiptBusy) return;
     setReceiptBusy(`${orderId}:${sellerId}`);
-    try{await api(`/orders/${orderId}/receipt/${sellerId}`,{method:'PATCH'});refresh();}
-    catch(error){flash(error.message);}
-    finally{setReceiptBusy('');}
+    try {
+      const received = await api(`/orders/${orderId}/receipt/${sellerId}`, { method: 'PATCH' });
+      setOrders((current) => current.map((order) => order.id === received.id ? received : order));
+    } catch (error) {
+      flash(error.message);
+    } finally {
+      setReceiptBusy('');
+    }
   };
   if (!user) return <Navigate to="/auth" state={{ from: '/account' }} replace />;
   const remove = async (id) => {
@@ -881,6 +887,9 @@ export default function Account() {
                         <small>
                           {item.qty} × {formatPrice(item.price, item.currency)}
                         </small>
+                        {(order.reviewableProductIds?.includes(item.id) || order.reviewedProductIds?.includes(item.id)) && (
+                          <PurchaseReview orderId={order.id} productId={item.id} reviewed={order.reviewedProductIds?.includes(item.id)} language={language} />
+                        )}
                       </div>
                     </div>
                   ))}

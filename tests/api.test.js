@@ -1649,6 +1649,21 @@ test('seller sales isolate a multi-seller order and complete only after buyer re
   assert.equal((await request(`/api/trust/products/${pb.id}/review-eligibility`,{token:buyer.token})).body.eligible,false);
   const review=await request('/api/trust/reviews',{method:'POST',token:buyer.token,body:{orderId:id,productId:pb.id,rating:5,comment:'Cancelled'}});
   assert.equal(review.response.status,409);
+  assert.deepEqual(received.body.reviewableProductIds, [pa.id]);
+  assert.deepEqual(received.body.reviewedProductIds, []);
+  const leaveReview = (token) => request('/api/trust/reviews', {
+    method: 'POST', token, body: { orderId: id, productId: pa.id, rating: 4, comment: 'Received and inspected.' },
+  });
+  assert.equal((await leaveReview(outsider.token)).response.status, 404);
+  assert.equal((await leaveReview(buyer.token)).response.status, 201);
+  assert.equal((await leaveReview(buyer.token)).body.code, 'REVIEW_ALREADY_EXISTS');
+  const purchases = await request('/api/orders?scope=mine', { token: buyer.token });
+  const reviewedOrder = purchases.body.find((order) => order.id === id);
+  assert.deepEqual(reviewedOrder.reviewableProductIds, []);
+  assert.deepEqual(reviewedOrder.reviewedProductIds, [pa.id]);
+  const publicReviews = await request(`/api/trust/sellers/${a.user.id}/reviews`);
+  assert.equal(publicReviews.body.count, 1);
+  assert.equal(publicReviews.body.rating, 4);
 });
 
 test('sales statistics filter by market and period, retain snapshot ownership and paginate independently', async () => {

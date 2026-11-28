@@ -421,9 +421,37 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
   return processOrder.immediate();
 }
 
+async function addPurchaseReviewState(orders) {
+  const completed = orders.filter((order) =>
+    order.status === 'completed' || order.fulfillments.some((item) => item.status === 'completed')
+  );
+  if (!completed.length) return orders;
+  const ids = completed.map((order) => order.id);
+  const states = await getDB().prepare(`
+    SELECT DISTINCT o.id AS orderId, p.id AS productId, r.id AS reviewId
+    FROM orders o
+    JOIN json_each(CASE WHEN json_valid(o.items) THEN o.items ELSE '[]' END) item
+    JOIN products p ON p.id = COALESCE(json_extract(item.value, '$.productId'), json_extract(item.value, '$.id'))
+    LEFT JOIN order_fulfillments f ON f.orderId = o.id
+      AND f.sellerId = COALESCE(json_extract(item.value, '$.sellerId'), p.createdBy)
+    LEFT JOIN reviews r ON r.orderId = o.id AND r.productId = p.id AND r.buyerId = o.userId
+    WHERE o.id IN (${ids.map(() => '?').join(',')})
+      AND COALESCE(f.status, o.status) = 'completed'
+      AND COALESCE(json_extract(item.value, '$.sellerId'), p.createdBy) <> o.userId
+  `).all(...ids);
+  const byOrder = new Map(completed.map(({ id }) => [id, { reviewableProductIds: [], reviewedProductIds: [] }]));
+  for (const state of states) {
+    const field = state.reviewId ? 'reviewedProductIds' : 'reviewableProductIds';
+    byOrder.get(state.orderId)[field].push(state.productId);
+  }
+  return orders.map((order) => ({ ...order, ...byOrder.get(order.id) }));
+}
+
 async function getOrder(id) {
-  const order=normalizeOrder(await getDB().prepare('SELECT * FROM orders WHERE id = ?').get(id));
-  return order ? {...order,fulfillments:await orderFulfillments(id)} : null;
+  const order = normalizeOrder(await getDB().prepare('SELECT * FROM orders WHERE id = ?').get(id));
+  if (!order) return null;
+  const [withReviewState] = await addPurchaseReviewState([{ ...order, fulfillments: await orderFulfillments(id) }]);
+  return withReviewState;
 }
 
 async function listOrders({ userId, includeAll = false, limit = 50, offset = 0 }) {
@@ -435,7 +463,8 @@ async function listOrders({ userId, includeAll = false, limit = 50, offset = 0 }
     : await db
         .prepare('SELECT * FROM orders WHERE userId = ? ORDER BY createdAt DESC LIMIT ? OFFSET ?')
         .all(userId, limit, offset);
-  return Promise.all(rows.map(async row=>({...normalizeOrder(row),fulfillments:await orderFulfillments(row.id)})));
+  const orders = await Promise.all(rows.map(async (row) => ({ ...normalizeOrder(row), fulfillments: await orderFulfillments(row.id) })));
+  return includeAll ? orders : addPurchaseReviewState(orders);
 }
 
 async function updateOrderStatus(options) {
