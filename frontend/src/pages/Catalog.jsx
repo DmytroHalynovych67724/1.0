@@ -8,7 +8,6 @@ import { api, catalogPreview } from '../api';
 import ComparePanel from '../components/ComparePanel';
 import ProductCard from '../components/ProductCard';
 import QuickView from '../components/QuickView';
-import ManufacturerLogo from '../components/ManufacturerLogo';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
 import { sectionCopy, sectionPath, sectionQuery, legacySectionRedirect } from '../catalogSections.mjs';
@@ -43,8 +42,6 @@ const copy = {
     reset: 'Wyczyść',
     only: 'Pokazujemy wyłącznie oferty z rynku',
     brand: 'Marka',
-    popular: 'Popularne marki',
-    popularNote: 'Szybki wybór w tej kategorii',
     price: 'Przedział cenowy',
     grade: 'Klasa stanu',
     from: 'Od',
@@ -65,15 +62,13 @@ const copy = {
     list: 'Lista',
     compare: 'Porównaj',
     selected: 'wybrano',
-    models: 'Popularne modele', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', less: 'Pokaż mniej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
+    model: 'Model', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', less: 'Pokaż mniej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
     favorites: 'Ulubione', favoriteEmpty: 'Nie masz jeszcze ulubionych ofert w tym regionie.', allOffers: 'Wszystkie oferty', discovery: 'Szybki wybór',
   },
   uk: {
     reset: 'Очистити',
     only: 'Показуємо лише пропозиції з ринку',
     brand: 'Бренд',
-    popular: 'Популярні бренди',
-    popularNote: 'Швидкий вибір у цій категорії',
     price: 'Діапазон цін',
     grade: 'Клас стану',
     from: 'Від',
@@ -94,15 +89,13 @@ const copy = {
     list: 'Список',
     compare: 'Порівняти',
     selected: 'вибрано',
-    models: 'Популярні моделі', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', less: 'Показати менше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
+    model: 'Модель', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', less: 'Показати менше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
     favorites: 'Обране', favoriteEmpty: 'У цьому регіоні ще немає обраних оголошень.', allOffers: 'Усі оголошення', discovery: 'Швидкий вибір',
   },
   en: {
     reset: 'Clear',
     only: 'Showing offers only from the',
     brand: 'Brand',
-    popular: 'Popular brands',
-    popularNote: 'Quick choice in this category',
     price: 'Price range',
     grade: 'Condition grade',
     from: 'From',
@@ -123,7 +116,7 @@ const copy = {
     list: 'List',
     compare: 'Compare',
     selected: 'selected',
-    models: 'Popular models', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', less: 'Show less', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
+    model: 'Model', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', less: 'Show less', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
     favorites: 'Favourites', favoriteEmpty: 'You have no favourite listings in this region yet.', allOffers: 'All listings', discovery: 'Quick choice',
   },
 };
@@ -381,8 +374,6 @@ function CatalogContent({ favoritesOnly, section }) {
   const brands = Object.keys(brandCounts).sort(
     (a, b) => brandCounts[b] - brandCounts[a] || a.localeCompare(b)
   );
-  const modelCounts = useMemo(() => countsFor(sourceProducts.filter((item) => !params.get('brand') || item.brand === params.get('brand')), (product) => product.model), [sourceProducts, params]);
-  const models = Object.keys(modelCounts).sort((a, b) => modelCounts[b] - modelCounts[a]).slice(0, 12);
   const cities = unique('location', sourceProducts.map((item) => item.location));
   const active = [...params.entries()].filter(([key]) => !['q', 'sort', 'condition'].includes(key));
   const title = useMemo(
@@ -403,7 +394,7 @@ function CatalogContent({ favoritesOnly, section }) {
     if (key === 'condition') return t('condition');
     if (key === 'grade') return c.grade;
     if (key === 'brand') return c.brand;
-    if (key === 'model') return c.models;
+    if (key === 'model') return c.model;
     if (key === 'location') return c.city;
     if (key === 'minPrice' || key === 'maxPrice') return c.price;
     if (key === 'inStock') return c.available;
@@ -449,43 +440,6 @@ function CatalogContent({ favoritesOnly, section }) {
         </nav>
       )}
       {source !== 'live' && <div className="shell catalog-source-note" role="status"><p>{source === 'error' ? sc.error : sc.preview}</p><button className="quiet-button" type="button" onClick={() => setAttempt((n) => n + 1)}>{sc.retry}</button></div>}
-
-      {!favoritesOnly && (brands.length > 0 || models.length > 0) && (
-        <section className="shell catalog-discovery">
-          {brands.length > 0 && (
-            <div className="brand-rail">
-              <header>
-                <div>
-                  <b>{c.popular}</b>
-                  <span>{c.popularNote}</span>
-                </div>
-              </header>
-              <div className="brand-rail__track">
-                {brands.slice(0, 4).map((brand) => (
-                  <button
-                    className={params.get('brand') === brand ? 'is-active' : ''}
-                    type="button"
-                    key={brand}
-                    aria-label={`${brand} (${brandCounts[brand]})`}
-                    aria-pressed={params.get('brand') === brand}
-                    onClick={() => set('brand', params.get('brand') === brand ? '' : brand)}
-                  >
-                    <ManufacturerLogo brand={brand} />
-                    <small>{brandCounts[brand]}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {models.length > 0 && (
-            <div className="model-rail">
-              <b>{c.models}</b>
-              <div>{models.slice(0, 4).map((model) => { const sample = sourceProducts.find((item) => item.model === model); return <button type="button" title={model} key={model} onClick={() => navigate(`/model/${encodeURIComponent(sample?.brand || '')}/${encodeURIComponent(model)}`)}><span>{model}</span><small>{modelCounts[model]}</small></button>; })}</div>
-            </div>
-          )}
-        </section>
-      )}
 
       <div className={`shell catalog-react-layout${favoritesOnly ? ' catalog-react-layout--favorites' : ''}`}>
         {!favoritesOnly && filtersOpen && (

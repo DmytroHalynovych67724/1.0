@@ -76,7 +76,6 @@ html[data-theme='dark'] .editorial-grid > a { background: var(--paper); color: v
   background: var(--brand-soft);
   border-color: color-mix(in srgb, var(--brand) 36%, var(--line));
 }
-.catalog-discovery { background: var(--paper); margin-top: 0; }
 .catalog-toolbar { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .catalog-toolbar .view-switch button.is-active { background: var(--brand-soft); color: var(--brand); }
 .product-card-react:focus-within { border-color: var(--brand); }
