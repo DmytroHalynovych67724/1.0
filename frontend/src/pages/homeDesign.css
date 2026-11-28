@@ -1,0 +1,79 @@
+/* The campaign uses its own contrast regardless of the site theme. */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(430px, 39vw, 540px);
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid #353944;
+  background: #101218;
+  color: #f6f8ff;
+}
+.home-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: -2;
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #101218 3%, #101218f5 27%, #101218c4 43%, transparent 72%);
+}
+.home-hero__copy {
+  width: min(57%, 650px);
+  padding: clamp(26px, 5vw, 76px);
+}
+.home-hero h1 {
+  margin: 0;
+  font-size: clamp(40px, 5.7vw, 82px);
+  line-height: .99;
+  letter-spacing: -.068em;
+  text-wrap: balance;
+}
+.home-hero h1 em { display: block; color: #a9bfff; font-style: normal; }
+.home-hero p {
+  max-width: 37ch;
+  margin: 22px 0 26px;
+  color: #c8cfdf;
+  font-size: clamp(14px, 1.2vw, 16px);
+  line-height: 1.65;
+}
+.home-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-hero__actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.home-hero__secondary { border: 1px solid #656e83; background: #151a24; color: #f6f8ff; }
+.home-hero__secondary:hover { background: #242d40; }
+.home-hero__actions a:focus-visible { outline-color: #b6c9ff; }
+.home-extras .editorial-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-extras .editorial-grid a { display: flex; flex-direction: column; background: var(--paper); }
+.home-extras .editorial-grid b { margin-top: auto; padding-top: 12px; color: var(--brand); }
+.home-extras .editorial-grid h3 { font-size: clamp(19px, 2.1vw, 25px); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home-hero__actions a span, .home-extras a span { display: inline-block; transition: transform .2s ease; }
+  .home-hero__actions a:hover span, .home-extras a:hover span { transform: translate(2px, -2px); }
+}
+@media (max-width: 800px) {
+  .home-hero { min-height: 0; align-items: start; }
+  .home-hero__copy { width: 100%; padding: 30px 24px clamp(190px, 48vw, 330px); }
+  .home-hero__image { top: auto; height: clamp(240px, 60vw, 435px); object-position: right 55%; }
+  .home-hero::after { background: linear-gradient(180deg, #101218 30%, #101218f5 49%, transparent 74%); }
+  .home-hero h1 { font-size: clamp(35px, 7vw, 58px); text-wrap: initial; }
+  .home-extras .editorial-grid { grid-template-columns: 1fr; gap: 12px; }
+}
