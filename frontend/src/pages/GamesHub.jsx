@@ -38,7 +38,6 @@ export default function GamesHub() {
   const games = [
     [
       'precision',
-      '01',
       c.precision,
       <>
         <i />
@@ -48,7 +47,6 @@ export default function GamesHub() {
     ],
     [
       'quiz',
-      '02',
       c.quiz,
       <>
         <b>?</b>
@@ -57,7 +55,6 @@ export default function GamesHub() {
     ],
     [
       'tictactoe',
-      '03',
       c.ttt,
       <>
         <b>×</b>
@@ -70,14 +67,12 @@ export default function GamesHub() {
   return (
     <main className="games-hub shell">
       <header className="page-heading">
-        <span className="eyebrow">{c.label}</span>
         <h1>{c.title}</h1>
         <p>{c.lead}</p>
       </header>
       <div className="game-choice-grid">
-        {games.map(([slug, number, item, art]) => (
+        {games.map(([slug, item, art]) => (
           <Link className={`game-choice game-choice--${slug}`} to={`/games/${slug}`} key={slug}>
-            <span className="game-choice__number">{number}</span>
             <div className="game-choice__art">{art}</div>
             <div>
               <h2>{item[0]}</h2>

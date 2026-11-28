@@ -30,7 +30,7 @@ export default function TradeIn() {
   };
   return (
     <main className="shell trade-in-page">
-      <header><span className="eyebrow">{c.eyebrow}</span><h1>{c.title}</h1><p>{c.text}</p></header>
+      <header><h1>{c.title}</h1><p>{c.text}</p></header>
       <div className="trade-in-layout">
         <form onSubmit={submit}>
           <section className="trade-step"><header><span>01</span><div><b>{c.category}</b><small>{c.brand} · {c.model}</small></div></header><div className="trade-category-grid">{categories.map(([value, icon]) => <button className={form.category === value ? 'is-active' : ''} type="button" onClick={() => setForm({ ...form, category: value })} key={value}><i>{icon}</i><span>{value}</span></button>)}</div><div className="trade-device-fields"><label><span>{c.brand}</span><input required placeholder={c.brandHint} value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} /></label><label><span>{c.model}</span><input required placeholder={c.modelHint} value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} /></label></div></section>

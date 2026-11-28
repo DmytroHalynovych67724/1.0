@@ -7,6 +7,7 @@ import './storefront.css';
 import './accounts.css';
 import './brand.css';
 import './polish.css';
+import './workspaceDesign.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

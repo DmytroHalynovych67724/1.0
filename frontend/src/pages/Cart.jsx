@@ -195,12 +195,12 @@ export default function Cart() {
     }
   };
 
-  if (!cart.length) return <div className="shell empty-cart"><span>0</span><h1>{t('cartEmpty')}</h1><p>{c.hint}</p><Link className="primary-button" to="/catalog">{t('continue')}</Link></div>;
+  if (!cart.length) return <div className="shell empty-cart"><h1>{t('cartEmpty')}</h1><p>{c.hint}</p><Link className="primary-button" to="/catalog">{t('continue')}</Link></div>;
 
   return (
     <form className="cart-page-react shell" onSubmit={submit}>
       <section className="cart-lines">
-        <div className="page-heading page-heading--compact"><span className="section-label">Checkout</span><h1>{t('cartTitle')}</h1></div>
+        <div className="page-heading page-heading--compact"><h1>{t('cartTitle')}</h1></div>
         {containsOwn && <div className="listing-owner-panel" role="alert"><p>{oc.cart}</p><button className="quiet-button" type="button" onClick={() => setCart((items) => items.filter((item) => !ownsListing(user, item.product)))}>{oc.remove}</button></div>}
         {cart.map((item) => <article className="cart-line" key={item.id}>
           <img src={imageUrl(item.product.images?.[0])} alt="" />
@@ -210,7 +210,7 @@ export default function Cart() {
         </article>)}
 
         <section className="checkout-step">
-          <header><span className="checkout-step-icon"><img src={checkoutContactIcon} alt="" /></span><div><small>{c.contact}</small><h2>{c.receiver}</h2></div></header>
+          <header><span className="checkout-step-icon"><img src={checkoutContactIcon} alt="" /></span><div><h2>{c.receiver}</h2></div></header>
           <div className="form-grid-react">
             <label>{c.name}<input required autoComplete="name" value={checkout.name} onChange={change('name')} /></label>
             <label>{c.phone}<input required type="tel" autoComplete="tel" value={checkout.phone} onChange={change('phone')} /></label>
@@ -219,10 +219,10 @@ export default function Cart() {
         </section>
 
         <section className="checkout-step">
-          <header><span className="checkout-step-icon"><img src={checkoutDeliveryIcon} alt="" /></span><div><small>{c.deliveryTitle}</small><h2>{c.deliveryTitle.replace(/^\d+\s·\s/, '')}</h2></div><b className="region-chip">{region.toUpperCase()} · {localized(regionNames, region, language)}</b></header>
+          <header><span className="checkout-step-icon"><img src={checkoutDeliveryIcon} alt="" /></span><div><h2>{c.deliveryTitle.replace(/^\d+\s·\s/, '')}</h2></div><b className="region-chip">{region.toUpperCase()} · {localized(regionNames, region, language)}</b></header>
           {!pickupAllowed && packageCount > 1 && <p className="checkout-note">{c.pickupMulti}</p>}
           <div className="fulfillment-options">
-            {deliveryOptions.map((option) => <button type="button" key={option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, deliveryOption: option.id }))}>
+            {deliveryOptions.map((option) => <button type="button" key={option.id} aria-pressed={selectedDelivery?.id === option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, deliveryOption: option.id }))}>
               <DeliveryMark option={option} />
               <span><b>{localized(deliveryNames, option.id, language)}</b><small>{localized(deliveryDescriptions, option.kind, language)}</small></span>
               <span className="fulfillment-price"><b>{option.priceCents ? formatPrice(option.priceCents / 100, currency) : c.free}</b><small>{option.etaMax ? `${option.etaMin}–${option.etaMax} ${c.days}` : '—'}</small></span>
@@ -241,9 +241,9 @@ export default function Cart() {
         </section>
 
         <section className="checkout-step">
-          <header><span>03</span><div><small>{c.paymentTitle}</small><h2>{c.paymentTitle.replace(/^\d+\s·\s/, '')}</h2></div></header>
+          <header><div><h2>{c.paymentTitle.replace(/^\d+\s·\s/, '')}</h2></div></header>
           <div className="payment-options">
-            {paymentOptions.map((method) => <button type="button" key={method} className={selectedPayment === method ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, paymentMethod: method }))}>
+            {paymentOptions.map((method) => <button type="button" key={method} aria-pressed={selectedPayment === method} className={selectedPayment === method ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, paymentMethod: method }))}>
               <PaymentMark method={method} /><span><b>{localized(paymentNames, method, language)}</b><small>{localized(paymentDescriptions, method, language)}</small></span><span className="payment-radio" />
             </button>)}
           </div>
@@ -253,10 +253,10 @@ export default function Cart() {
       </section>
 
       <aside className="cart-summary">
-        <span className="section-label">{t('summary')}</span><h2>{t('total')}</h2>
+        <h2>{t('summary')}</h2>
         <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div><div><dt>{c.shippingPrice}</dt><dd>{shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{formatPrice(total, currency)}</dd></div></dl>
         {selectedDelivery && <div className="summary-choice"><DeliveryMark option={selectedDelivery} compact /><div><span>{selectedDelivery.carrier}</span><small>{packageCount} {packageCount === 1 ? c.package : c.packages} · {c.serverTariff}</small></div></div>}
-        <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /><span>✓</span></div></label>
+        <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /></div></label>
         <button className="primary-button primary-button--wide" disabled={busy || containsOwn || !selectedDelivery || !selectedPayment} type="submit">{user ? (busy ? '…' : c.order) : t('login')}</button>
         <small>{c.check}</small>
       </aside>

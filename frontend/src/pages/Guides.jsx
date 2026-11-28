@@ -44,10 +44,10 @@ export default function Guides() {
   useEffect(() => { document.title = `${c.title} — NaShary`; }, [c.title]);
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }); }, [hash]);
   return <main className="shell guides-page">
-    <header><span className="eyebrow">NaShary Guide</span><h1>{c.title}</h1><p>{c.lead}</p></header>
+    <header><h1>{c.title}</h1><p>{c.lead}</p></header>
     <nav className="guide-topics" aria-label={c.title}>{c.guides.map(([id, title]) => <a href={`#${id}`} key={id}>{title}</a>)}</nav>
     <p className="guide-note">{c.note}</p>
-    <div className="guides-grid">{c.guides.map(([id, title, steps], index) => <article id={id} key={id}><span>0{index + 1}</span><h2>{title}</h2><ol>{steps.map(step => <li key={step}>{step}</li>)}</ol></article>)}</div>
+    <div className="guides-grid">{c.guides.map(([id, title, steps]) => <article id={id} key={id}><h2>{title}</h2><ol>{steps.map(step => <li key={step}>{step}</li>)}</ol></article>)}</div>
     <div className="guide-actions"><Link className="primary-button" to="/catalog">{c.catalog}</Link><Link className="quiet-button" to="/marketplace">{c.used}</Link></div>
   </main>;
 }

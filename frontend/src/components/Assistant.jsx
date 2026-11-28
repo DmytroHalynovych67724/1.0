@@ -135,7 +135,7 @@ function CatalogSearchAssistant() {
       {open && (
         <section className="assistant-panel" id="nashary-assistant" role="dialog" aria-label={c.title}>
           <header className="assistant-panel__header">
-            <div><span className="eyebrow">{c.beta}</span><h3>{c.title}</h3><small>{c.region}: {regions[region].label[language]}</small></div>
+            <div><h3>{c.title}</h3><small>{c.region}: {regions[region].label[language]}</small></div>
             <div className="assistant-header-actions">
               {messages.length > 0 && <button type="button" onClick={clearConversation} aria-label={c.clear} title={c.clear}>↺</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label={c.close}>×</button>

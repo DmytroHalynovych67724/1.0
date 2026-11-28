@@ -2,7 +2,7 @@ import { authSubmission } from '../authSubmission.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../components/Logo';
-import BrandMark from '../components/BrandMark';
+import artwork from '../assets/storefront-hero.webp';
 import { api } from '../api';
 import { useStore } from '../store';
 import { accountCopy } from '../accountCopy';
@@ -130,7 +130,6 @@ export default function Auth() {
             {t('register')}
           </button>
         </div>
-        <span className="section-label">NaShary ID</span>
         <h1>{mode === 'login' ? c.welcome : c.create}</h1>
         <p>{c.lead}</p>
         <form ref={formRef} onSubmit={submit} aria-busy={busy}>
@@ -187,10 +186,8 @@ export default function Auth() {
         </form>
         <Link to="/">← {c.back}</Link>
       </div>
-      <div className="auth-react__aside">
-        <BrandMark />
-        <b>NaShary</b>
-        <p>{c.tagline}</p>
+      <div className="auth-react__aside" aria-hidden="true">
+        <img src={artwork} alt="" />
       </div>
     </div>
   );

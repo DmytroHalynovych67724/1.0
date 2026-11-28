@@ -546,7 +546,7 @@ export function ListingForm({ initial, initialCondition, onClose, onSaved, regio
         </div>
       </form>
   );
-  if (page) return <main className="sell-page shell"><div className="sell-page-intro"><span className="eyebrow">NaShary Seller</span><h1>{c.add}</h1><p>{fc.intro}</p></div>{formContent}</main>;
+  if (page) return <main className="sell-page shell"><div className="sell-page-intro"><h1>{c.add}</h1><p>{fc.intro}</p></div>{formContent}</main>;
   return createPortal(<div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="listing-modal-frame">{formContent}</div></div>, document.body);
 }
 
@@ -773,7 +773,6 @@ export default function Account() {
             onChange={uploadAvatar}
           />
           <div>
-            <span className="eyebrow">NaShary ID</span>
             <h1>
               {c.hello}, {user.displayName || user.username}
             </h1>
@@ -789,6 +788,7 @@ export default function Account() {
         {nav.map(([id, label]) => (
           <button
             className={tab === id ? 'is-active' : ''}
+            aria-current={tab === id ? 'page' : undefined}
             type="button"
             key={id}
             onClick={() => setParams({ tab: id })}

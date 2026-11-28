@@ -53,7 +53,7 @@ export default function ComparePanel({ onClose }) {
   };
   return createPortal(<div className="compare-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="compare-panel" role="dialog" aria-modal="true" aria-labelledby="compare-title" ref={panelRef} onKeyDown={onKeyDown}>
-      <header><div><span className="section-label">NaShary compare {category && `· ${categoryLabel(category, language)}`}</span><h2 id="compare-title">{c.title} <small>{comparison.length}/4</small></h2></div><div className="compare-panel__actions"><button type="button" onClick={clearComparison} disabled={!comparison.length}>{c.clear}</button><button type="button" onClick={onClose} ref={closeRef} aria-label={c.close}>×</button></div></header>
+      <header><div>{category && <span className="section-label">{categoryLabel(category, language)}</span>}<h2 id="compare-title">{c.title} <small>{comparison.length}/4</small></h2></div><div className="compare-panel__actions"><button type="button" onClick={clearComparison} disabled={!comparison.length}>{c.clear}</button><button type="button" onClick={onClose} ref={closeRef} aria-label={c.close}>×</button></div></header>
       {!comparison.length ? <div className="comparison-empty"><p>{c.empty}</p><Link className="primary-button" to={addPath} onClick={onClose}>{c.add}</Link></div> : <>
         <div className="comparison-toolbar"><label><input type="checkbox" checked={onlyDifferences} onChange={event => setOnlyDifferences(event.target.checked)} disabled={comparison.length < 2}/>{c.differences}</label><Link to={addPath} onClick={onClose}>＋ {c.add}</Link></div>
         {comparison.length === 1 && <p className="comparison-hint">{c.one}</p>}
