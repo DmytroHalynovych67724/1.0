@@ -646,7 +646,7 @@ function CatalogContent({ favoritesOnly, section }) {
           ) : visibleProducts.length ? (
             <div className={`product-grid-react product-grid-react--${effectiveView}`} key={signature}>
               {(paginated ? visibleProducts : visibleProducts.slice(0, visible)).map((product) => (
-                <ProductCard key={product.id} product={product} view={effectiveView} onQuickView={setQuickView} />
+                <ProductCard key={product.id} product={product} view={effectiveView} conditionContext={section} onQuickView={setQuickView} />
               ))}
             </div>
           ) : (

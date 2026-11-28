@@ -35,7 +35,6 @@ html[data-theme='dark'] .promo-trade { background: #242830; color: var(--ink); }
 .product-title { line-height: 1.45; letter-spacing: -.015em; }
 .product-card-react .condition { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
 .product-card-react .product-card-badges span.is-urgent { background: var(--canvas-2); color: var(--muted); }
-.storefront-products .product-card-specs, .storefront-products .product-model-link { display: none; }
 .storefront-products .product-card-badges { margin-bottom: 12px; }
 .primary-button, .storefront-copy .primary-button { background: var(--brand-solid); color: #fff; box-shadow: none; transition: background .18s; }
 .primary-button:disabled { box-shadow: none; }

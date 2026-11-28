@@ -1,5 +1,4 @@
 import ProductImage from './ProductImage';
-import { specLabels } from '../specLabels.mjs';
 import { conditionCopy } from '../deviceCondition.mjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,9 +9,9 @@ import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
 import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 
 const copy = {
-  pl: { compare: 'Porównaj', low: 'Ostatnie sztuki', verified: 'Zweryfikowany', quick: 'Szybki podgląd', urgent: 'Pilne', reserved: 'Zarezerwowane', model: 'Wszystkie oferty modelu' },
-  uk: { compare: 'Порівняти', low: 'Останні одиниці', verified: 'Перевірений', quick: 'Швидкий перегляд', urgent: 'Терміново', reserved: 'Зарезервовано', model: 'Усі пропозиції моделі' },
-  en: { compare: 'Compare', low: 'Low stock', verified: 'Verified', quick: 'Quick view', urgent: 'Urgent', reserved: 'Reserved', model: 'All model offers' },
+  pl: { compare: 'Porównaj', low: 'Ostatnie sztuki', verified: 'Zweryfikowany', quick: 'Szybki podgląd', urgent: 'Pilne', reserved: 'Zarezerwowane' },
+  uk: { compare: 'Порівняти', low: 'Останні одиниці', verified: 'Перевірений', quick: 'Швидкий перегляд', urgent: 'Терміново', reserved: 'Зарезервовано' },
+  en: { compare: 'Compare', low: 'Low stock', verified: 'Verified', quick: 'Quick view', urgent: 'Urgent', reserved: 'Reserved' },
 };
 
 
@@ -34,7 +33,7 @@ function CompareIcon() {
   );
 }
 
-export default function ProductCard({ product, view = 'grid', onQuickView }) {
+export default function ProductCard({ product, view = 'grid', conditionContext, onQuickView }) {
   const {
     t,
     formatPrice,
@@ -57,7 +56,9 @@ export default function ProductCard({ product, view = 'grid', onQuickView }) {
   const [activeImage, setActiveImage] = useState(0);
   const compared = comparison.some((item) => item.id === product.id);
   const favorite = favorites.includes(product.id);
-  const specs = Object.entries(product.specs || {}).slice(0, view === 'list' ? 5 : 3);
+  const showCondition = conditionContext !== product.condition;
+  const lowStock = !sold && available === 'in_stock' && product.stock <= 2;
+  const showBadges = !product.isDemo && (product.urgent || product.status === 'reserved' || product.sellerVerified || lowStock);
   const selectImage = (event) => {
     if (images.length < 2) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -75,9 +76,11 @@ export default function ProductCard({ product, view = 'grid', onQuickView }) {
         >
           <ProductImage src={images[activeImage] || images[0]} category={product.category} language={language} alt={product.title} loading="lazy" decoding="async"/>
         </Link>
-        <span className={`condition condition--${product.condition}`}>
-          {t(product.condition === 'new' ? 'new' : 'used')}
-        </span>
+        {showCondition && (
+          <span className={`condition condition--${product.condition}`}>
+            {t(product.condition === 'new' ? 'new' : 'used')}
+          </span>
+        )}
         <div className="product-card-actions">
           {onQuickView && (
             <button className="quick-card-button" type="button" onClick={() => onQuickView(product)} aria-label={c.quick} title={c.quick}><PreviewIcon /></button>
@@ -118,37 +121,27 @@ export default function ProductCard({ product, view = 'grid', onQuickView }) {
         <Link className="product-title" to={`/product/${product.id}`}>
           {product.title}
         </Link>
-        {product.model && <Link className="product-model-link" to={`/model/${encodeURIComponent(product.brand)}/${encodeURIComponent(product.model)}`}>{c.model}</Link>}
-        <div className="product-card-badges">
-          {product.isDemo && <span className="demo-badge">{demoLabel}</span>}
-          {product.urgent && <span className="is-urgent">{c.urgent}</span>}
-          {product.status === 'reserved' && <span>{c.reserved}</span>}
-          {product.sellerVerified && <span title={(conditionCopy[language] || conditionCopy.pl).profileHint}>{(conditionCopy[language] || conditionCopy.pl).profile}</span>}
-          {!product.isDemo && !sold && available === 'in_stock' && product.stock <= 2 && <span className="is-low">{c.low}</span>}
-        </div>
-        {specs.length > 0 && (
-          <dl className="product-card-specs">
-            {specs.map(([key, value]) => (
-              <div key={key}>
-                <dt>{specLabels[key]?.[language] || key}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+        {showBadges && (
+          <div className="product-card-badges">
+            {product.urgent && <span className="is-urgent">{c.urgent}</span>}
+            {product.status === 'reserved' && <span>{c.reserved}</span>}
+            {product.sellerVerified && <span title={(conditionCopy[language] || conditionCopy.pl).profileHint}>{(conditionCopy[language] || conditionCopy.pl).profile}</span>}
+            {lowStock && <span className="is-low">{c.low}</span>}
+          </div>
         )}
         <div className="product-card-buy">
-          <small className={`product-supply-status is-${available}`}>{supply[available]}{product.supplyDetails?.marketVersion ? ` · ${product.supplyDetails.marketVersion}` : ''}</small>
+          <small className={`product-supply-status${product.isDemo ? '' : ` is-${available}`}`}>{product.isDemo ? demoLabel : supply[available]}</small>
           <div className="product-price">
             <strong>{formatPrice(product.price, product.currency)}</strong>
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
           </div>
-          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : <button
+          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : !product.isDemo && <button
             className="primary-button"
             type="button"
             disabled={!canBuyListing(user, product)}
             onClick={() => addToCart(product)}
           >
-            {product.isDemo ? demoLabel : available !== 'in_stock' ? supply[available] : sold ? t('out') : t('add')}
+            {available !== 'in_stock' ? supply[available] : sold ? t('out') : t('add')}
           </button>}
         </div>
       </div>
