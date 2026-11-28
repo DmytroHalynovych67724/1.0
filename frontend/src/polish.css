@@ -108,7 +108,7 @@ html[data-theme='dark'] .editorial-grid > a { background: var(--paper); color: v
 }
 
 /* One scroll area keeps the filter controls within reach. */
-.catalog-page .filter-card {
+html .catalog-page .filter-card {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -150,7 +150,10 @@ html[data-theme='dark'] .editorial-grid > a { background: var(--paper); color: v
 .catalog-page .filter-option-list button[aria-pressed="true"] > span::before { content: '✓ '; }
 .filter-card__footer { display: none; }
 @media (max-width: 800px) {
-  .catalog-page .filter-card { max-height: min(86dvh, 760px); }
+  html .catalog-page .filter-card { max-height: min(86dvh, 760px); }
+  .catalog-page .filter-card.is-open { transform: none; visibility: visible; }
+  .route-stage:has(.catalog-page .filter-card.is-open) { animation: none; }
+  body:has(.catalog-page .filter-card.is-open) { overflow: hidden; }
   .catalog-page .filter-card__footer {
     display: block;
     flex-shrink: 0;
