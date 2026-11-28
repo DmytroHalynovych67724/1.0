@@ -67,7 +67,7 @@ const copy = {
     list: 'Lista',
     compare: 'Porównaj',
     selected: 'wybrano',
-    models: 'Popularne modele', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta', promo: 'Graj, odbieraj kody i kupuj taniej w swoim regionie.', play: 'Mini-gry',
+    models: 'Popularne modele', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
     favorites: 'Ulubione', favoriteEmpty: 'Nie masz jeszcze ulubionych ofert w tym regionie.', allOffers: 'Wszystkie oferty', discovery: 'Szybki wybór',
   },
   uk: {
@@ -98,7 +98,7 @@ const copy = {
     list: 'Список',
     compare: 'Порівняти',
     selected: 'вибрано',
-    models: 'Популярні моделі', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста', promo: 'Грайте, отримуйте коди та купуйте дешевше у своєму регіоні.', play: 'Мініігри',
+    models: 'Популярні моделі', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
     favorites: 'Обране', favoriteEmpty: 'У цьому регіоні ще немає обраних оголошень.', allOffers: 'Усі оголошення', discovery: 'Швидкий вибір',
   },
   en: {
@@ -129,7 +129,7 @@ const copy = {
     list: 'List',
     compare: 'Compare',
     selected: 'selected',
-    models: 'Popular models', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities', promo: 'Play, earn codes and buy for less in your region.', play: 'Mini-games',
+    models: 'Popular models', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
     favorites: 'Favourites', favoriteEmpty: 'You have no favourite listings in this region yet.', allOffers: 'All listings', discovery: 'Quick choice',
   },
 };
@@ -427,20 +427,34 @@ function CatalogContent({ favoritesOnly, section }) {
   return (
     <div className={`catalog-page${favoritesOnly ? ' catalog-page--favorites' : ''}`}>
       <div className="shell page-heading catalog-heading">
-        <span className="section-label">NaShary · {favoritesOnly ? c.favorites : (section === 'all' ? sc.search : sc[section])}</span>
         <h1>{title}</h1>
         {!favoritesOnly && <p className="catalog-section-lead">{section === 'all' ? sc.searchLead : section === 'used' ? sc.usedLead : sc.newLead}</p>}
-        <p>{loading ? '…' : listingCount(resultCount, language)}</p>
+        <p className="catalog-result-count" role="status">{loading ? '…' : listingCount(resultCount, language)}</p>
         <div className="region-chip">
           <span>{region.toUpperCase()}</span>
           {c.only} {regions[region].label[language]}
         </div>
       </div>
 
-      {!favoritesOnly && <nav className="shell catalog-section-switch" aria-label={t('catalog')}>{section === 'all' && <Link className="is-active" aria-current="page" to={`/search${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{c.allOffers}</Link>}<Link className={section === 'new' ? 'is-active' : ''} aria-current={section === 'new' ? 'page' : undefined} to={`/catalog${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{sc.new}</Link><Link className={section === 'used' ? 'is-active' : ''} aria-current={section === 'used' ? 'page' : undefined} to={`/marketplace${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{sc.used}</Link></nav>}
+      {!favoritesOnly && (
+        <nav className="shell catalog-section-switch" aria-label={t('catalog')}>
+          {[
+            ['all', '/search', c.allOffers],
+            ['new', '/catalog', sc.new],
+            ['used', '/marketplace', sc.used],
+          ].map(([scope, path, label]) => (
+            <Link
+              key={scope}
+              className={section === scope ? 'is-active' : undefined}
+              aria-current={section === scope ? 'page' : undefined}
+              to={query ? { pathname: path, search: new URLSearchParams({ q: query }).toString() } : path}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       {source !== 'live' && <div className="shell catalog-source-note" role="status"><p>{source === 'error' ? sc.error : sc.preview}</p><button className="quiet-button" type="button" onClick={() => setAttempt((n) => n + 1)}>{sc.retry}</button></div>}
-
-      {!favoritesOnly && <div className="shell catalog-promo-strip"><span>{region.toUpperCase()}</span><p>{c.promo}</p><button type="button" onClick={() => navigate('/games')}>{c.play}</button></div>}
 
       {!favoritesOnly && (brands.length > 0 || models.length > 0) && (
         <section className="shell catalog-discovery">
@@ -518,7 +532,6 @@ function CatalogContent({ favoritesOnly, section }) {
             </label>
           </FilterSection>
 
-          <div className="catalog-condition-note"><b>{(section === 'all' ? sc.search : sc[section])}</b><span>{loading ? '…' : listingCount(resultCount, language)}</span></div>
 
           {condition === 'used' && category === 'Smartfony' && <FilterSection title={c.grade}>
             <div className="filter-option-list">
@@ -658,10 +671,11 @@ function CatalogContent({ favoritesOnly, section }) {
                 ['list', '☰', c.list],
               ].map(([value, icon, title]) => (
                 <button
-                  className={view === value ? 'is-active' : ''}
+                  className={effectiveView === value ? 'is-active' : ''}
                   type="button"
                   title={title}
                   aria-label={title}
+                  aria-pressed={effectiveView === value}
                   key={value}
                   onClick={() => setView(value)}
                 >
