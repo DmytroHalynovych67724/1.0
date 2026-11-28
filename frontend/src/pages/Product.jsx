@@ -185,6 +185,16 @@ function ProductDetails({ id }) {
         <Link to="/catalog">{t('continue')}</Link>
       </div>
     );
+  const photoCount = product.images?.length || 0;
+  const photoLabel = product.isDemo
+    ? { uk: 'Ілюстративне фото', en: 'Illustrative photo', pl: 'Zdjęcie ilustracyjne' }[language]
+    : tabs[3];
+  const photoControls = {
+    uk: ['Попереднє фото', 'Наступне фото'],
+    en: ['Previous photo', 'Next photo'],
+    pl: ['Poprzednie zdjęcie', 'Następne zdjęcie'],
+  }[language];
+
   return (
     <div className="product-page-react">
       <div className="shell breadcrumbs">
@@ -196,19 +206,25 @@ function ProductDetails({ id }) {
       <div className="shell product-react-grid" id="listing-overview">
         <section className="product-gallery-react">
           <div className="product-main-image">
-            <ProductImage src={product.images?.[activeImage]} category={product.category} language={language} alt={product.title}/>
-            <span className={`condition condition--${product.condition}`}>
-              {t(product.condition === 'new' ? 'new' : 'used')}
-            </span>
+            <ProductImage key={activeImage} src={product.images?.[activeImage]} category={product.category} language={language} alt={product.title}/>
+            {photoCount > 1 && (
+              <>
+                <button className="listing-gallery-arrow listing-gallery-arrow--prev" type="button" aria-label={photoControls[0]} onClick={() => setActiveImage((index) => (index + photoCount - 1) % photoCount)}>‹</button>
+                <button className="listing-gallery-arrow listing-gallery-arrow--next" type="button" aria-label={photoControls[1]} onClick={() => setActiveImage((index) => (index + 1) % photoCount)}>›</button>
+                <span className="listing-gallery-count" aria-live="polite">{activeImage + 1} / {photoCount}</span>
+              </>
+            )}
           </div>
-          {product.images?.length > 1 && (
-            <div className="product-thumbs">
-              {product.images.slice(0, 8).map((image, index) => (
-                <button className={activeImage === index ? 'is-active' : ''} type="button" aria-label={`${tabs[3]} ${index + 1}`} aria-pressed={activeImage === index} key={`${image}-${index}`} onClick={() => setActiveImage(index)}><ProductImage src={image} category={product.category} language={language} alt=""/></button>
+          {photoCount > 1 && (
+            <div className="product-thumbs" aria-label={photoLabel} role="group">
+              {product.images.map((image, index) => (
+                <button className={activeImage === index ? 'is-active' : ''} type="button" aria-label={`${photoLabel} ${index + 1}`} aria-pressed={activeImage === index} key={`${image}-${index}`} onClick={() => setActiveImage(index)}>
+                  <ProductImage src={image} category={product.category} language={language} alt="" loading="lazy" />
+                </button>
               ))}
             </div>
           )}
-          <div className="listing-photo-caption"><span>{product.isDemo ? (language === 'uk' ? 'Ілюстративне фото' : language === 'en' ? 'Illustrative photo' : 'Zdjęcie ilustracyjne') : tabs[3]}</span><b>{activeImage + 1} / {Math.max(1, product.images?.length || 0)}</b></div>
+          <div className="listing-photo-caption">{photoLabel}</div>
         </section>
         <aside className="buy-panel">
           <span className="product-kicker">
@@ -216,27 +232,7 @@ function ProductDetails({ id }) {
           </span>
           <h1>{product.title}</h1>
           {product.isDemo && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Демонстраційний товар. Ціна, залишок і стан тестові; фото ілюстративне. Цей товар не продається.' : language === 'en' ? 'Demo listing. Price, stock and condition are test data; photos are illustrative. This item is not for sale.' : 'Produkt demonstracyjny. Cena, stan i ilość są testowe; zdjęcia są ilustracyjne. Produkt nie jest na sprzedaż.'}</p>}
-          <div className="listing-status-row"><span className={availabilityFor(product) === 'in_stock' ? 'is-available' : ''}>{supply[availabilityFor(product)]}</span><span>{t(product.condition === 'new' ? 'new' : 'used')}</span>{product.supplyDetails?.marketVersion && <span>{product.supplyDetails.marketVersion}</span>}{product.isDemo && <span>DEMO</span>}</div>
-          <div className="listing-highlights" aria-label={tabs[4]}>{['storage', 'ram', 'screen', 'processor'].filter((key) => product.specs?.[key]).map((key) => <div key={key}><small>{specWords[key]?.[language]}</small><b>{product.specs[key]}</b></div>)}</div>
-          <Link className="model-offers-link" to={`/model/${encodeURIComponent(product.brand)}/${encodeURIComponent(product.model)}`}>{c.modelOffers}</Link>
-          <div className="seller-line">
-            <span className="avatar">
-              {product.sellerAvatar ? (
-                <img src={product.sellerAvatar} alt="" />
-              ) : (
-                product.seller?.[0] || 'N'
-              )}
-            </span>
-            <div>
-              <small>{t('seller')}</small>
-              <b>{product.seller}</b>
-            </div>
-            {product.sellerVerified && <em title={(conditionCopy[language] || conditionCopy.pl).profileHint}>✓ {(conditionCopy[language] || conditionCopy.pl).profile}</em>}
-          </div>
-          <div className="seller-rating">
-            <span>{sellerReviews.rating ?? product.sellerRating ? `★ ${Number(sellerReviews.rating ?? product.sellerRating).toFixed(1)}` : c.newSeller}</span>
-            <small>{(sellerReviews.count || product.sellerReviewCount) > 0 ? `${sellerReviews.count || product.sellerReviewCount} ${language === 'pl' ? 'opinii' : language === 'uk' ? 'відгуків' : 'reviews'}` : c.noReviews}</small>
-          </div>
+          <div className="listing-status-row">{!product.isDemo && <span className={availabilityFor(product) === 'in_stock' ? 'is-available' : ''}>{supply[availabilityFor(product)]}</span>}<span>{t(product.condition === 'new' ? 'new' : 'used')}</span>{product.supplyDetails?.marketVersion && <span>{product.supplyDetails.marketVersion}</span>}</div>
           <div className="buy-price">
             {formatPrice(product.price, product.currency)}
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
@@ -277,6 +273,26 @@ function ProductDetails({ id }) {
             <small>{c.offerTime}</small>
           </div> : <small className="listing-fixed-price">{tabs[5]}</small>}
           </div>}
+          <div className="listing-highlights" aria-label={tabs[4]}>{['storage', 'ram', 'screen', 'processor'].filter((key) => product.specs?.[key]).map((key) => <div key={key}><small>{specWords[key]?.[language]}</small><b>{product.specs[key]}</b></div>)}</div>
+          {product.brand && product.model && <Link className="model-offers-link" to={`/model/${encodeURIComponent(product.brand)}/${encodeURIComponent(product.model)}`}>{c.modelOffers}</Link>}
+          <div className="seller-line">
+            <span className="avatar">
+              {product.sellerAvatar ? (
+                <img src={product.sellerAvatar} alt="" />
+              ) : (
+                product.seller?.[0] || 'N'
+              )}
+            </span>
+            <div>
+              <small>{t('seller')}</small>
+              <b>{product.seller}</b>
+            </div>
+            {product.sellerVerified && <em title={(conditionCopy[language] || conditionCopy.pl).profileHint}>✓ {(conditionCopy[language] || conditionCopy.pl).profile}</em>}
+          </div>
+          <div className="seller-rating">
+            <span>{sellerReviews.rating ?? product.sellerRating ? `★ ${Number(sellerReviews.rating ?? product.sellerRating).toFixed(1)}` : c.newSeller}</span>
+            <small>{(sellerReviews.count || product.sellerReviewCount) > 0 ? `${sellerReviews.count || product.sellerReviewCount} ${language === 'pl' ? 'opinii' : language === 'uk' ? 'відгуків' : 'reviews'}` : c.noReviews}</small>
+          </div>
           <div className="listing-fulfillment"><div><small>{c.warranty}</small><b>{detailValues.warranty[product.warranty]?.[language] || detailValues.warranty.none[language]}</b></div><div><small>{product.location}</small><b>{product.delivery === 'pickup' ? tabs[8] : product.delivery === 'shipping' ? tabs[7] : tabs[6]}</b></div></div>
           <SupplySummary product={product} language={language} />
         </aside>

@@ -41,8 +41,6 @@ const categorySpecs = {
 const copy = {
   pl: {
     reset: 'Wyczyść',
-    safe: 'NaShary safe',
-    note: 'Sprawdź opis stanu, profil sprzedawcy i historię ocen przed zakupem.',
     only: 'Pokazujemy wyłącznie oferty z rynku',
     brand: 'Marka',
     popular: 'Popularne marki',
@@ -67,13 +65,11 @@ const copy = {
     list: 'Lista',
     compare: 'Porównaj',
     selected: 'wybrano',
-    models: 'Popularne modele', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
+    models: 'Popularne modele', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', less: 'Pokaż mniej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
     favorites: 'Ulubione', favoriteEmpty: 'Nie masz jeszcze ulubionych ofert w tym regionie.', allOffers: 'Wszystkie oferty', discovery: 'Szybki wybór',
   },
   uk: {
     reset: 'Очистити',
-    safe: 'Безпека NaShary',
-    note: 'Перевірте опис стану, профіль продавця та історію оцінок перед покупкою.',
     only: 'Показуємо лише пропозиції з ринку',
     brand: 'Бренд',
     popular: 'Популярні бренди',
@@ -98,13 +94,11 @@ const copy = {
     list: 'Список',
     compare: 'Порівняти',
     selected: 'вибрано',
-    models: 'Популярні моделі', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
+    models: 'Популярні моделі', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', less: 'Показати менше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
     favorites: 'Обране', favoriteEmpty: 'У цьому регіоні ще немає обраних оголошень.', allOffers: 'Усі оголошення', discovery: 'Швидкий вибір',
   },
   en: {
     reset: 'Clear',
-    safe: 'NaShary safe',
-    note: 'Review the condition, seller profile and rating history before buying.',
     only: 'Showing offers only from the',
     brand: 'Brand',
     popular: 'Popular brands',
@@ -129,7 +123,7 @@ const copy = {
     list: 'List',
     compare: 'Compare',
     selected: 'selected',
-    models: 'Popular models', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
+    models: 'Popular models', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', less: 'Show less', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
     favorites: 'Favourites', favoriteEmpty: 'You have no favourite listings in this region yet.', allOffers: 'All listings', discovery: 'Quick choice',
   },
 };
@@ -172,7 +166,7 @@ function FilterSection({ title, children, open = true }) {
         aria-expanded={expanded}
       >
         <b>{title}</b>
-        <span>{expanded ? '−' : '+'}</span>
+        <span aria-hidden="true">{expanded ? '−' : '+'}</span>
       </button>
       <div className="filter-group__content" hidden={!expanded}>
         {children}
@@ -181,7 +175,7 @@ function FilterSection({ title, children, open = true }) {
   );
 }
 
-function FilterValues({ values, counts, selected, onSelect, more }) {
+function FilterValues({ values, counts, selected, onSelect, more, less }) {
   const [expanded, setExpanded] = useState(false);
   const selectedValue = values.find((value) => String(value) === String(selected));
   const visible = expanded ? values : values.slice(0, 6);
@@ -193,7 +187,7 @@ function FilterValues({ values, counts, selected, onSelect, more }) {
       <div className="filter-option-list">
         {options.map((value) => (
           <button
-            className={String(selected) === String(value) ? 'is-active' : ''}
+            aria-pressed={String(selected) === String(value)}
             type="button"
             key={value}
             onClick={() => onSelect(String(selected) === String(value) ? '' : value)}
@@ -204,8 +198,8 @@ function FilterValues({ values, counts, selected, onSelect, more }) {
         ))}
       </div>
       {values.length > 6 && (
-        <button className="filter-values__more" type="button" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? '−' : `${more} +${values.length - 6}`}
+        <button className="filter-values__more" aria-expanded={expanded} type="button" onClick={() => setExpanded((value) => !value)}>
+          {expanded ? less : `${more} +${values.length - 6}`}
         </button>
       )}
     </div>
@@ -502,11 +496,11 @@ function CatalogContent({ favoritesOnly, section }) {
             onClick={() => setFiltersOpen(false)}
           />
         )}
-        {!favoritesOnly && <aside className={`filter-card${filtersOpen ? ' is-open' : ''}`}><div className="filter-card__scroll">
+        {!favoritesOnly && <aside className={`filter-card${filtersOpen ? ' is-open' : ''}`} id="catalog-filters" aria-label={t('filters')}>
           <div className="filter-title">
-            <b>{t('filters')}</b>
+            <b>{t('filters')} {active.length > 0 && <small>{active.length}</small>}</b>
             <span>
-              <button type="button" onClick={reset}>
+              <button type="button" onClick={reset} disabled={!active.length && !query}>
                 {c.reset}
               </button>
               <button
@@ -520,9 +514,10 @@ function CatalogContent({ favoritesOnly, section }) {
             </span>
           </div>
 
+          <div className="filter-card__scroll">
           <FilterSection title={t('category')}>
             <label className="filter-select-label">
-              <select value={category} onChange={(event) => set('category', event.target.value)}>
+              <select aria-label={t('category')} value={category} onChange={(event) => set('category', event.target.value)}>
                 {categories.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label[language] || label.pl}
@@ -541,36 +536,33 @@ function CatalogContent({ favoritesOnly, section }) {
                 ['B', { pl: 'B · dobry', uk: 'B · добрий', en: 'B · good' }],
                 ['C', { pl: 'C · zadowalający', uk: 'C · задовільний', en: 'C · fair' }],
                 ['D', { pl: 'D · z wadą', uk: 'D · з дефектом', en: 'D · defective' }],
-              ].map(([value, label]) => <button className={params.get('grade') === value ? 'is-active' : ''} type="button" key={value} onClick={() => set('grade', params.get('grade') === value ? '' : value)}><span>{label[language] || label.pl}</span><small>{gradeCounts[value] || 0}</small></button>)}
+              ].map(([value, label]) => <button aria-pressed={params.get('grade') === value} type="button" key={value} onClick={() => set('grade', params.get('grade') === value ? '' : value)}><span>{label[language] || label.pl}</span><small>{gradeCounts[value] || 0}</small></button>)}
             </div>
           </FilterSection>}
 
-          <FilterSection title={c.brand}>
-            <div className="filter-option-list">
-              {brands.map((brand) => (
-                <button
-                  className={params.get('brand') === brand ? 'is-active' : ''}
-                  type="button"
-                  key={brand}
-                  onClick={() => set('brand', params.get('brand') === brand ? '' : brand)}
-                >
-                  <span>{brand}</span>
-                  <small>{brandCounts[brand]}</small>
-                </button>
-              ))}
-            </div>
-          </FilterSection>
+          {brands.length > 0 && (
+            <FilterSection title={c.brand}>
+              <FilterValues
+                values={brands}
+                counts={brandCounts}
+                selected={params.get('brand') || ''}
+                onSelect={(value) => set('brand', value)}
+                more={c.more}
+                less={c.less}
+              />
+            </FilterSection>
+          )}
 
           <FilterSection title={c.city} open={false}>
-            <select value={params.get('location') || ''} onChange={(event) => set('location', event.target.value)}><option value="">{c.anyCity}</option>{cities.map((city) => <option key={city}>{city}</option>)}</select>
+            <select aria-label={c.city} value={params.get('location') || ''} onChange={(event) => set('location', event.target.value)}><option value="">{c.anyCity}</option>{cities.map((city) => <option key={city}>{city}</option>)}</select>
           </FilterSection>
 
           <FilterSection title={c.seller} open={false}>
-            <div className="filter-option-list filter-option-list--two">{[['private', c.private], ['store', c.store]].map(([value, label]) => <button className={params.get('sellerType') === value ? 'is-active' : ''} type="button" key={value} onClick={() => set('sellerType', params.get('sellerType') === value ? '' : value)}><span>{label}</span></button>)}</div>
+            <div className="filter-option-list filter-option-list--two">{[['private', c.private], ['store', c.store]].map(([value, label]) => <button aria-pressed={params.get('sellerType') === value} type="button" key={value} onClick={() => set('sellerType', params.get('sellerType') === value ? '' : value)}><span>{label}</span></button>)}</div>
           </FilterSection>
 
           <FilterSection title={c.delivery} open={false}>
-            <div className="filter-option-list filter-option-list--two">{[['shipping', c.shipping], ['pickup', c.pickup]].map(([value, label]) => <button className={params.get('delivery') === value ? 'is-active' : ''} type="button" key={value} onClick={() => set('delivery', params.get('delivery') === value ? '' : value)}><span>{label}</span></button>)}</div>
+            <div className="filter-option-list filter-option-list--two">{[['shipping', c.shipping], ['pickup', c.pickup]].map(([value, label]) => <button aria-pressed={params.get('delivery') === value} type="button" key={value} onClick={() => set('delivery', params.get('delivery') === value ? '' : value)}><span>{label}</span></button>)}</div>
           </FilterSection>
 
           <FilterSection title={c.trust} open={false}>
@@ -582,6 +574,7 @@ function CatalogContent({ favoritesOnly, section }) {
               <input
                 type="number"
                 min="0"
+                aria-label={c.price + ' · ' + c.from}
                 placeholder={c.from}
                 value={params.get('minPrice') || ''}
                 onChange={(event) => set('minPrice', event.target.value)}
@@ -590,6 +583,7 @@ function CatalogContent({ favoritesOnly, section }) {
               <input
                 type="number"
                 min="0"
+                aria-label={c.price + ' · ' + c.to}
                 placeholder={c.to}
                 value={params.get('maxPrice') || ''}
                 onChange={(event) => set('maxPrice', event.target.value)}
@@ -610,23 +604,26 @@ function CatalogContent({ favoritesOnly, section }) {
                   const counts = countsFor(sourceProducts, (product) => product.specs?.[key]);
                   if (!values.length) return null;
                   return (
-                    <FilterSection key={key} title={labels[key][language] || labels[key].pl} open={index < 5}>
+                    <FilterSection key={key} title={labels[key][language] || labels[key].pl} open={index === 0 || Boolean(params.get(key))}>
                       <FilterValues
                         values={values}
                         counts={counts}
                         selected={params.get(key) || ''}
                         onSelect={(value) => set(key, value)}
                         more={c.more}
+                        less={c.less}
                       />
                     </FilterSection>
                   );
                 })}
 
-          <div className="filter-note">
-            <b>{c.safe}</b>
-            <p>{c.note}</p>
           </div>
-        </div></aside>}
+          <div className="filter-card__footer">
+            <button className="primary-button" type="button" onClick={() => setFiltersOpen(false)}>
+              {language === 'uk' ? 'Показати результати' : language === 'en' ? 'Show results' : 'Pokaż wyniki'}
+            </button>
+          </div>
+        </aside>}
 
         <section className="catalog-results">
           {!favoritesOnly && active.length > 0 && (
@@ -646,11 +643,13 @@ function CatalogContent({ favoritesOnly, section }) {
             <button className="save-search-button" type="button" onClick={saveSearch}>♡ {c.saveSearch}</button>
             <button
               className="filter-mobile-button"
+              aria-controls="catalog-filters"
+              aria-expanded={filtersOpen}
               type="button"
               onClick={() => setFiltersOpen(true)}
             >
               {c.showFilters}
-              <span>{active.length}</span>
+              {active.length > 0 && <span>{active.length}</span>}
             </button>
             <label>
               <span>{t('sort')}</span>
