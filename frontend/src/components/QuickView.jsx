@@ -1,8 +1,9 @@
+import ProductImage from './ProductImage';
 import { specLabels } from '../specLabels.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, imageUrl } from '../api';
+import { api } from '../api';
 import { useStore } from '../store';
 import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
 import SupplySummary from './SupplySummary';
@@ -75,8 +76,8 @@ export default function QuickView({ product: preview, onClose }) {
         <header><span>{c.title}</span><button type="button" aria-label={language === 'uk' ? 'Закрити перегляд' : language === 'en' ? 'Close preview' : 'Zamknij podgląd'} onClick={onClose}>×</button></header>
         <div className="quick-view-grid">
           <div className="quick-view-gallery">
-            <img src={imageUrl(images[image])} alt={product.title} />
-            {images.length > 1 && <div>{images.map((item, index) => <button className={image === index ? 'is-active' : ''} type="button" aria-label={`${language === 'uk' ? 'Фото' : language === 'en' ? 'Photo' : 'Zdjęcie'} ${index + 1}`} aria-pressed={image === index} key={`${item}-${index}`} onClick={() => setImage(index)}><img src={imageUrl(item)} alt="" /></button>)}</div>}
+            <ProductImage src={images[image]} category={product.category} language={language} alt={product.title}/>
+            {images.length > 1 && <div>{images.map((item, index) => <button className={image === index ? 'is-active' : ''} type="button" aria-label={`${language === 'uk' ? 'Фото' : language === 'en' ? 'Photo' : 'Zdjęcie'} ${index + 1}`} aria-pressed={image === index} key={`${item}-${index}`} onClick={() => setImage(index)}><ProductImage src={item} category={product.category} language={language} alt=""/></button>)}</div>}
           </div>
           <div className="quick-view-info">
             <small>{categoryLabel(product.category, language)} · {product.location}</small>

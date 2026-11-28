@@ -15,3 +15,11 @@ test('catalog sections enforce condition while keeping the region and useful fil
   assert.equal(legacySectionRedirect('condition=used&brand=Apple'), '/marketplace?brand=Apple');
   assert.equal(legacySectionRedirect('condition=new'), null);
 });
+
+
+test('global search includes both conditions without carrying a stale condition', async()=>{
+  const {sectionQuery,sectionPath}=await import('../frontend/src/catalogSections.mjs');
+  assert.equal(sectionPath('all'),'/search');
+  const search=sectionQuery('q=iPhone&condition=new&category=Smartfony','all','ua');
+  assert.equal(search.has('condition'),false);assert.equal(search.get('q'),'iPhone');assert.equal(search.get('region'),'ua');
+});

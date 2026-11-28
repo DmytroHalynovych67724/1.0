@@ -1,8 +1,8 @@
+import ProductImage from './ProductImage';
 import { specLabels } from '../specLabels.mjs';
 import { conditionCopy } from '../deviceCondition.mjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { imageUrl } from '../api';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
 import { accountCopy } from '../accountCopy';
@@ -73,7 +73,7 @@ export default function ProductCard({ product, view = 'grid', onQuickView }) {
           onMouseMove={selectImage}
           onMouseLeave={() => setActiveImage(0)}
         >
-          <img src={imageUrl(images[activeImage] || images[0])} alt={product.title} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = imageUrl('/assets/product-placeholder.svg'); }} />
+          <ProductImage src={images[activeImage] || images[0]} category={product.category} language={language} alt={product.title} loading="lazy" decoding="async"/>
         </Link>
         <span className={`condition condition--${product.condition}`}>
           {t(product.condition === 'new' ? 'new' : 'used')}

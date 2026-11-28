@@ -547,7 +547,7 @@ export function ListingForm({ initial, initialCondition, onClose, onSaved, regio
       </form>
   );
   if (page) return <main className="sell-page shell"><div className="sell-page-intro"><span className="eyebrow">NaShary Seller</span><h1>{c.add}</h1><p>{fc.intro}</p></div>{formContent}</main>;
-  return createPortal(<div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>{formContent}</div>, document.body);
+  return createPortal(<div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="listing-modal-frame">{formContent}</div></div>, document.body);
 }
 
 function Messages({ conversations, c, user, formatPrice, preferred, language, onConversationUpdate }) {

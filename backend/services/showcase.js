@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { exportDemoProducts } = require('../seed');
+const { currencyForRegion } = require('../utils/regions');
 
 function showcaseProducts() {
   const catalog = exportDemoProducts();
@@ -14,8 +15,15 @@ function showcaseProducts() {
   for (const id of ['demo-iphone-15-used-blue','demo-iphone-15-used-black']) {
     const item=catalog.find(value=>value.id===id); if(item && !selected.some(value=>value.id===id)) selected.push(item);
   }
+  for (const region of ['ua','eu']) {
+    if (!selected.some(item=>item.region===region && item.category==='Smartfony' && item.condition==='new')) {
+      for (const phone of catalog.filter(item=>item.category==='Smartfony' && item.condition==='new').slice(0,2)) {
+        selected.push({...phone,id:`demo-${region}-new-${phone.id.replace(/^demo-/,'')}`,region,currency:currencyForRegion(region),price:region==='ua'?Math.round(phone.price*10):Math.round(phone.price/4),location:region==='ua'?'Київ':'Berlin, DE'});
+      }
+    }
+  }
   return selected.map(item=>({
-    ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title,
+    ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title, images:item.images.map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
     description:'DEMO · Демонстраційний товар NaShary. Ціна, залишок і стан тестові. Фото ілюстративне. Товар не продається. / Produkt demonstracyjny, nie na sprzedaż. / Demo listing, not for sale.',
     stock:item.condition==='new'?3:1, warranty:'none', inspection:{}, deviceDetails:{},
     sellerType:item.condition==='new'?'store':'private', negotiable:false,
@@ -26,13 +34,16 @@ function showcaseProducts() {
   }));
 }
 
-async function populateShowcase(db) {
+async function populateShowcase(db, { ownerUsername } = {}) {
   const products=showcaseProducts();
   const credentials=[]; let inserted=0, skipped=0;
   await db.transaction(async()=>{
     const owners=new Map();
+    const owner=ownerUsername ? await db.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='admin' AND accountStatus='active'").get(ownerUsername) : null;
+    if(ownerUsername && !owner) throw new Error('SHOWCASE_OWNER_NOT_FOUND');
     for (const region of ['pl','ua','eu']) for (const type of ['store','private']) {
       const id=`demo-showcase-user-${region}-${type}`, username=`demo.${region}.${type}`;
+      if(owner) { owners.set(`${region}:${type}`,owner.id); continue; }
       const existing=await db.prepare('SELECT id,username,role FROM users WHERE id=? OR username=? COLLATE NOCASE').all(id,username);
       if (existing.some(user=>user.id!==id || user.username!==username || user.role!=='user')) throw new Error('SHOWCASE_ACCOUNT_CONFLICT');
       if (!existing.length) {

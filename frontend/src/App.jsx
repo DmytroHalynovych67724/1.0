@@ -30,6 +30,7 @@ const routes = [
     children: [
       { index: true, element: <Home /> },
       { path: 'catalog', element: <Catalog /> },
+      { path: 'search', element: <Catalog section="all" /> },
       { path: 'marketplace', element: <Catalog section="used" /> },
       { path: 'favorites', element: <Catalog favoritesOnly /> },
       { path: 'product/:id', element: <Product /> },

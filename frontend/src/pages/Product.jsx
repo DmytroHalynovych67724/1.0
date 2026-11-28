@@ -1,8 +1,9 @@
+import ProductImage from '../components/ProductImage';
 import SaleTerms from '../components/SaleTerms';
 import { specLabels as specWords } from '../specLabels.mjs';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, imageUrl } from '../api';
+import { api } from '../api';
 import { useStore } from '../store';
 import ProductCard from '../components/ProductCard';
 import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
@@ -195,7 +196,7 @@ function ProductDetails({ id }) {
       <div className="shell product-react-grid" id="listing-overview">
         <section className="product-gallery-react">
           <div className="product-main-image">
-            <img src={imageUrl(product.images?.[activeImage])} alt={product.title} />
+            <ProductImage src={product.images?.[activeImage]} category={product.category} language={language} alt={product.title}/>
             <span className={`condition condition--${product.condition}`}>
               {t(product.condition === 'new' ? 'new' : 'used')}
             </span>
@@ -203,7 +204,7 @@ function ProductDetails({ id }) {
           {product.images?.length > 1 && (
             <div className="product-thumbs">
               {product.images.slice(0, 8).map((image, index) => (
-                <button className={activeImage === index ? 'is-active' : ''} type="button" aria-label={`${tabs[3]} ${index + 1}`} aria-pressed={activeImage === index} key={`${image}-${index}`} onClick={() => setActiveImage(index)}><img src={imageUrl(image)} alt="" /></button>
+                <button className={activeImage === index ? 'is-active' : ''} type="button" aria-label={`${tabs[3]} ${index + 1}`} aria-pressed={activeImage === index} key={`${image}-${index}`} onClick={() => setActiveImage(index)}><ProductImage src={image} category={product.category} language={language} alt=""/></button>
               ))}
             </div>
           )}

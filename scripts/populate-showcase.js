@@ -9,8 +9,10 @@ async function main() {
   const args=process.argv.slice(2);
   if (!args.includes('--apply')) {
     const products=showcaseProducts();
-    console.log(JSON.stringify({mode:'preview',products:products.length,accounts:6,categories:[...new Set(products.map(item=>item.category))],regions:['pl','ua','eu']})); return;
+    console.log(JSON.stringify({mode:'preview',products:products.length,accounts:0,categories:[...new Set(products.map(item=>item.category))],regions:['pl','ua','eu']})); return;
   }
+  const ownerIndex=args.indexOf('--owner');
+  if(ownerIndex<0 || !args[ownerIndex+1]) throw new Error('EXISTING_OWNER_REQUIRED');
   const index=args.indexOf('--credentials-output');
   if(index<0 || !args[index+1]) throw new Error('CREDENTIALS_OUTPUT_REQUIRED');
   const remote=getTursoConfig();
@@ -21,7 +23,7 @@ async function main() {
   let db;
   try {
     db=remote?createRemoteDatabase(remote):createLocalDatabase(getConfiguredFile(),{fileMustExist:true});
-    const result=await populateShowcase(db);
+    const result=await populateShowcase(db,{ownerUsername:args[ownerIndex+1]});
     await file.writeFile(JSON.stringify({createdAt:new Date().toISOString(),accounts:result.credentials},null,2));
     console.log(JSON.stringify({inserted:result.inserted,skipped:result.skipped,createdAccounts:result.credentials.length,credentialsFile:output}));
   } finally {await file.close();if(db)await db.close();}

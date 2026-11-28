@@ -1806,3 +1806,15 @@ test('startup does not recreate a removed bootstrap account when another admin r
     assert.equal(await database.getDB().prepare('SELECT id FROM users WHERE username=?').get(process.env.ADMIN_USERNAME),undefined);
   } finally {process.env.ADMIN_USERNAME=previous;}
 });
+
+
+test('showcase can be extended under the retained main account without recreating demo users',async()=>{
+  const {populateShowcase,showcaseProducts}=require('../backend/services/showcase');
+  const db=database.getDB();
+  const before=(await db.prepare('SELECT COUNT(*) AS total FROM users').get()).total;
+  await db.prepare('DELETE FROM products WHERE id LIKE ?').run('demo-showcase-%');
+  const result=await populateShowcase(db,{ownerUsername:process.env.ADMIN_USERNAME});
+  assert.equal(result.credentials.length,0);assert.equal(result.inserted,showcaseProducts().length);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS total FROM users').get()).total,before);
+  for(const region of ['ua','eu'])assert.ok(showcaseProducts().some(item=>item.region===region && item.category==='Smartfony' && item.condition==='new'));
+});

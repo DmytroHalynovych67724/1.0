@@ -13,9 +13,9 @@ const demoCopy = {
 };
 
 const pageTitles = {
-  uk: { '/': 'Техніка ближче до тебе', '/catalog': 'Нова техніка', '/marketplace': 'Б/в маркетплейс', '/favorites': 'Обране', '/cart': 'Кошик', '/auth': 'Вхід і реєстрація', '/account': 'Кабінет', '/sell': 'Нове оголошення', '/games': 'Мініігри', '/games/quiz': 'Техноквіз', '/games/tictactoe': 'Хрестики-нулики', '/games/precision': 'Зона точності', missing: 'Сторінку не знайдено' },
-  pl: { '/': 'Elektronika bliżej Ciebie', '/catalog': 'Nowy sprzęt', '/marketplace': 'Używany sprzęt', '/favorites': 'Ulubione', '/cart': 'Koszyk', '/auth': 'Logowanie i rejestracja', '/account': 'Moje konto', '/sell': 'Nowe ogłoszenie', '/games': 'Minigry', '/games/quiz': 'Quiz technologiczny', '/games/tictactoe': 'Kółko i krzyżyk', '/games/precision': 'Strefa precyzji', missing: 'Nie znaleziono strony' },
-  en: { '/': 'Electronics closer to you', '/catalog': 'New devices', '/marketplace': 'Pre-owned marketplace', '/favorites': 'Favorites', '/cart': 'Cart', '/auth': 'Sign in and register', '/account': 'My account', '/sell': 'New listing', '/games': 'Minigames', '/games/quiz': 'Tech quiz', '/games/tictactoe': 'Tic-tac-toe', '/games/precision': 'Precision zone', missing: 'Page not found' },
+  uk: { '/search': 'Пошук товарів', '/': 'Техніка ближче до тебе', '/catalog': 'Нова техніка', '/marketplace': 'Б/в маркетплейс', '/favorites': 'Обране', '/cart': 'Кошик', '/auth': 'Вхід і реєстрація', '/account': 'Кабінет', '/sell': 'Нове оголошення', '/games': 'Мініігри', '/games/quiz': 'Техноквіз', '/games/tictactoe': 'Хрестики-нулики', '/games/precision': 'Зона точності', missing: 'Сторінку не знайдено' },
+  pl: { '/search': 'Wyszukiwanie produktów', '/': 'Elektronika bliżej Ciebie', '/catalog': 'Nowy sprzęt', '/marketplace': 'Używany sprzęt', '/favorites': 'Ulubione', '/cart': 'Koszyk', '/auth': 'Logowanie i rejestracja', '/account': 'Moje konto', '/sell': 'Nowe ogłoszenie', '/games': 'Minigry', '/games/quiz': 'Quiz technologiczny', '/games/tictactoe': 'Kółko i krzyżyk', '/games/precision': 'Strefa precyzji', missing: 'Nie znaleziono strony' },
+  en: { '/search': 'Product search', '/': 'Electronics closer to you', '/catalog': 'New devices', '/marketplace': 'Pre-owned marketplace', '/favorites': 'Favorites', '/cart': 'Cart', '/auth': 'Sign in and register', '/account': 'My account', '/sell': 'New listing', '/games': 'Minigames', '/games/quiz': 'Tech quiz', '/games/tictactoe': 'Tic-tac-toe', '/games/precision': 'Precision zone', missing: 'Page not found' },
 };
 
 export default function Layout() {

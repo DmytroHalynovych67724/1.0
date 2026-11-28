@@ -371,7 +371,7 @@ function CatalogContent({ favoritesOnly, section }) {
     safeStorage.setItem('nashary-catalog-view', value);
     setViewState(value);
   };
-  const reset = () => setParams(query ? { q: query } : {});
+  const reset = () => setParams({});
   const unique = (key, source = sourceProducts.map((item) => item.specs?.[key])) =>
     [...new Set(source.filter(Boolean))].sort((a, b) =>
       String(a).localeCompare(String(b), undefined, { numeric: true })
@@ -392,7 +392,7 @@ function CatalogContent({ favoritesOnly, section }) {
   const cities = unique('location', sourceProducts.map((item) => item.location));
   const active = [...params.entries()].filter(([key]) => !['q', 'sort', 'condition'].includes(key));
   const title = useMemo(
-    () => (favoritesOnly ? c.favorites : query ? `“${query}”` : categoryLabel(category, language) || sc[section]),
+    () => (favoritesOnly ? c.favorites : query ? `“${query}”` : categoryLabel(category, language) || (section === 'all' ? sc.search : sc[section])),
     [favoritesOnly, c.favorites, query, category, language, sc, section]
   );
   const visibleProducts = useMemo(
@@ -427,9 +427,9 @@ function CatalogContent({ favoritesOnly, section }) {
   return (
     <div className={`catalog-page${favoritesOnly ? ' catalog-page--favorites' : ''}`}>
       <div className="shell page-heading catalog-heading">
-        <span className="section-label">NaShary · {favoritesOnly ? c.favorites : sc[section]}</span>
+        <span className="section-label">NaShary · {favoritesOnly ? c.favorites : (section === 'all' ? sc.search : sc[section])}</span>
         <h1>{title}</h1>
-        {!favoritesOnly && <p className="catalog-section-lead">{section === 'used' ? sc.usedLead : sc.newLead}</p>}
+        {!favoritesOnly && <p className="catalog-section-lead">{section === 'all' ? sc.searchLead : section === 'used' ? sc.usedLead : sc.newLead}</p>}
         <p>{loading ? '…' : listingCount(resultCount, language)}</p>
         <div className="region-chip">
           <span>{region.toUpperCase()}</span>
@@ -437,7 +437,7 @@ function CatalogContent({ favoritesOnly, section }) {
         </div>
       </div>
 
-      {!favoritesOnly && <nav className="shell catalog-section-switch" aria-label={t('catalog')}><Link className={section === 'new' ? 'is-active' : ''} aria-current={section === 'new' ? 'page' : undefined} to="/catalog">{sc.new}</Link><Link className={section === 'used' ? 'is-active' : ''} aria-current={section === 'used' ? 'page' : undefined} to="/marketplace">{sc.used}</Link></nav>}
+      {!favoritesOnly && <nav className="shell catalog-section-switch" aria-label={t('catalog')}>{section === 'all' && <Link className="is-active" aria-current="page" to={`/search${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{c.allOffers}</Link>}<Link className={section === 'new' ? 'is-active' : ''} aria-current={section === 'new' ? 'page' : undefined} to={`/catalog${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{sc.new}</Link><Link className={section === 'used' ? 'is-active' : ''} aria-current={section === 'used' ? 'page' : undefined} to={`/marketplace${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{sc.used}</Link></nav>}
       {source !== 'live' && <div className="shell catalog-source-note" role="status"><p>{source === 'error' ? sc.error : sc.preview}</p><button className="quiet-button" type="button" onClick={() => setAttempt((n) => n + 1)}>{sc.retry}</button></div>}
 
       {!favoritesOnly && <div className="shell catalog-promo-strip"><span>{region.toUpperCase()}</span><p>{c.promo}</p><button type="button" onClick={() => navigate('/games')}>{c.play}</button></div>}
@@ -488,7 +488,7 @@ function CatalogContent({ favoritesOnly, section }) {
             onClick={() => setFiltersOpen(false)}
           />
         )}
-        {!favoritesOnly && <aside className={`filter-card${filtersOpen ? ' is-open' : ''}`}>
+        {!favoritesOnly && <aside className={`filter-card${filtersOpen ? ' is-open' : ''}`}><div className="filter-card__scroll">
           <div className="filter-title">
             <b>{t('filters')}</b>
             <span>
@@ -518,7 +518,7 @@ function CatalogContent({ favoritesOnly, section }) {
             </label>
           </FilterSection>
 
-          <div className="catalog-condition-note"><b>{sc[section]}</b><span>{loading ? '…' : listingCount(resultCount, language)}</span></div>
+          <div className="catalog-condition-note"><b>{(section === 'all' ? sc.search : sc[section])}</b><span>{loading ? '…' : listingCount(resultCount, language)}</span></div>
 
           {condition === 'used' && category === 'Smartfony' && <FilterSection title={c.grade}>
             <div className="filter-option-list">
@@ -613,7 +613,7 @@ function CatalogContent({ favoritesOnly, section }) {
             <b>{c.safe}</b>
             <p>{c.note}</p>
           </div>
-        </aside>}
+        </div></aside>}
 
         <section className="catalog-results">
           {!favoritesOnly && active.length > 0 && (
@@ -621,7 +621,7 @@ function CatalogContent({ favoritesOnly, section }) {
               <span>{c.active}</span>
               {active.map(([key, value]) => (
                 <button type="button" key={key} onClick={() => set(key, '')}>
-                  {activeName(key)}: {value} ×
+                  {activeName(key)}: {key === 'category' ? categoryLabel(value, language) : value} ×
                 </button>
               ))}
               <button type="button" onClick={reset}>
@@ -688,6 +688,7 @@ function CatalogContent({ favoritesOnly, section }) {
               <button className="quiet-button" type="button" onClick={() => favoritesOnly ? navigate('/catalog') : reset()}>
                 {favoritesOnly ? c.allOffers : c.reset}
               </button>
+              {!favoritesOnly && section !== 'all' && <Link className="quiet-button" to={`/search${query ? `?q=${encodeURIComponent(query)}` : ''}`}>{c.allOffers}</Link>}
             </div>
           )}
           {moreError && <p className="sales-error" role="alert">{moreError}</p>}

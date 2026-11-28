@@ -1,3 +1,4 @@
+import { authSubmission } from '../authSubmission.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -51,6 +52,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const submitting = useRef(false);
+  const formRef = useRef(null);
   useEffect(() => {
     if (!busy) return;
     const timer = setTimeout(() => setSlow(true), 8000);
@@ -62,7 +64,9 @@ export default function Auth() {
     event.preventDefault();
     if (submitting.current) return;
     setError('');
-    if (mode === 'register' && form.password !== form.confirm) return setError(c.mismatch);
+    const submitted = authSubmission(new FormData(event.currentTarget), form);
+    setForm(submitted);
+    if (mode === 'register' && submitted.password !== submitted.confirm) return setError(c.mismatch);
     submitting.current = true;
     setSlow(false);
     setBusy(true);
@@ -70,14 +74,14 @@ export default function Auth() {
       if (mode === 'register') {
         await api('/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ username: form.username, password: form.password, displayName: form.displayName, email: form.email }),
+          body: JSON.stringify({ username: submitted.username, password: submitted.password, displayName: submitted.displayName, email: submitted.email }),
         });
         setRegistered(true);
         setMode('login');
       }
       const payload = await api('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ username: form.username, password: form.password }),
+        body: JSON.stringify({ username: submitted.username, password: submitted.password }),
       });
       if (!payload?.token || !payload?.user) throw Object.assign(new Error('Invalid response'), { code: 'INVALID_RESPONSE' });
       signIn(payload.token, payload.user);
@@ -129,10 +133,10 @@ export default function Auth() {
         <span className="section-label">NaShary ID</span>
         <h1>{mode === 'login' ? c.welcome : c.create}</h1>
         <p>{c.lead}</p>
-        <form onSubmit={submit} aria-busy={busy}>
+        <form ref={formRef} onSubmit={submit} aria-busy={busy}>
           {mode === 'register' && <>
-            <label>{details.fields.displayName}<input required maxLength={80} autoComplete="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} /></label>
-            <label>Email<input required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            <label>{details.fields.displayName}<input name="displayName" required maxLength={80} autoComplete="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} /></label>
+            <label>Email<input name="email" required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
           </>}
           <label>
             {mode === 'login' ? (language === 'uk' ? 'Логін або email' : 'Login / email') : (language === 'uk' ? 'Логін' : 'Login')}
@@ -140,6 +144,7 @@ export default function Auth() {
               required
               minLength="3"
               maxLength={mode === 'register' ? 40 : 254}
+              name="username"
               autoComplete="username"
               pattern={mode === 'register' ? '[\\p{L}\\p{N}._\\-]+' : undefined}
               value={form.username}
@@ -152,12 +157,13 @@ export default function Auth() {
               required
               minLength={mode === 'register' ? 8 : 1}
               type={showPassword ? 'text' : 'password'}
+              name="password"
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })}
             />
           </label>
-          <label className="password-visibility"><input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />{language === 'uk' ? 'Показати пароль' : language === 'pl' ? 'Pokaż hasło' : 'Show password'}</label>
+          <label className="password-visibility"><input type="checkbox" checked={showPassword} onChange={(e) => { if(formRef.current)setForm(authSubmission(new FormData(formRef.current),form)); setShowPassword(e.target.checked); }} />{language === 'uk' ? 'Показати пароль' : language === 'pl' ? 'Pokaż hasło' : 'Show password'}</label>
           {mode === 'register' && (
             <label>
               {c.repeat}
@@ -165,6 +171,7 @@ export default function Auth() {
                 required
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
+                name="confirm"
                 minLength={8}
                 value={form.confirm}
                 onChange={(event) => setForm({ ...form, confirm: event.target.value })}

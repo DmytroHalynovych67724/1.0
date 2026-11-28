@@ -45,7 +45,7 @@ function normalizeProduct(row) {
     seller: row.seller || 'NaShary Store',
     sellerId: row.createdBy || null,
     sellerAvatar: row.sellerAvatar || '',
-    sellerVerified: row.verificationStatus === 'verified',
+    sellerVerified: !row.id.startsWith('demo-') && row.verificationStatus === 'verified',
     sellerRating: row.sellerRating == null ? null : Number(Number(row.sellerRating).toFixed(1)),
     sellerReviewCount: Number(row.sellerReviewCount) || 0,
     sellerType: row.sellerType === 'private' ? 'private' : 'store',

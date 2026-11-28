@@ -282,3 +282,30 @@ html[data-theme='dark'] .promo-trade { background: #1b3458; color: #edf3ff; }
 @media(max-width:520px) { .shipment-fields { grid-template-columns: 1fr; } }
 
 .demo-listing-notice { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--brand-soft); color: var(--ink); font-size: 13px; line-height: 1.6; }
+
+.empty-panel, .account-empty { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.catalog-results .empty-panel { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; }
+.catalog-results .empty-panel > b { flex-basis: 100%; }
+.global-search:focus-within { background: var(--paper); border-color: var(--brand); }
+.global-search input[type=search] { background: transparent; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); padding: 0; outline: none; }
+.global-search input[type=search]::-webkit-search-cancel-button { display: none; }
+.global-search .global-search__clear { flex: 0 0 28px; width: 28px; padding: 0; margin: 0; background: transparent; color: var(--muted); font-size: 22px; }
+.global-search .global-search__submit { flex-shrink: 0; }
+
+/* Keep scrollbar tracks inside rounded frames, in both themes. */
+:root { --scroll-thumb: #8295b6; --elevation-soft: 0 8px 28px rgba(25, 48, 100, .07); }
+html[data-theme='dark'] { --scroll-thumb: #526887; --elevation-soft: 0 8px 28px rgba(0, 0, 0, .16); }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; margin: 10px; border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-corner { background: transparent; }
+html { scrollbar-gutter: stable; }
+.quick-view-modal { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 32px); border: 1px solid var(--line); }
+.quick-view-modal > header { flex: 0 0 62px; background: var(--paper); }
+.quick-view-grid { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.filter-card { padding: 0; overflow: hidden; }
+.filter-card__scroll { max-height: inherit; overflow-y: auto; padding: 22px; overscroll-behavior: contain; }
+.listing-modal-frame { width: min(700px, 100%); max-height: calc(100dvh - clamp(24px, 6vh, 56px)); overflow: hidden; border-radius: var(--radius); background: var(--paper); margin: auto 0; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.listing-modal-frame .listing-modal { width: 100%; max-height: inherit; margin: 0; box-shadow: none; }
+@media (max-width:600px) { .filter-card__scroll { padding: 18px; } .quick-view-modal { max-height: calc(100dvh - 24px); } }

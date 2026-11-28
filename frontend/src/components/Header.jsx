@@ -1,5 +1,6 @@
+import GlobalSearch from './GlobalSearch';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import ComparePanel from './ComparePanel';
 import CategoryMenu from './CategoryMenu';
@@ -55,15 +56,12 @@ function Icon({ name }) {
 export default function Header() {
   const { t, language, setLanguage, region, setRegion, regions, theme, setTheme, user, cart, favorites, comparison } =
     useStore();
-  const [query, setQuery] = useState('');
   const [localeOpen, setLocaleOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const localeRef = useRef(null);
-  const navigate = useNavigate();
   const location = useLocation();
   const sc = sectionCopy[language] || sectionCopy.pl;
-  const searchPath = location.pathname === '/marketplace' ? '/marketplace' : '/catalog';
   useEffect(() => {
     const close = (event) => {
       if (!localeRef.current?.contains(event.target)) setLocaleOpen(false);
@@ -71,11 +69,6 @@ export default function Header() {
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
-  const search = (event) => {
-    event.preventDefault();
-    setMenuOpen(false);
-    navigate(`${searchPath}${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
-  };
   const links = [
     ['/', t('home')],
     ['/catalog', sc.new],
@@ -105,16 +98,7 @@ export default function Header() {
           <Icon name="menu" />
         </button>
         <Logo />
-        <form className="global-search" onSubmit={search}>
-          <Icon name="search" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('search')}
-            aria-label={t('search')}
-          />
-          <button type="submit">{t('catalog')}</button>
-        </form>
+        <GlobalSearch key={`${location.pathname}:${new URLSearchParams(location.search).get('q') || ''}`} initialQuery={new URLSearchParams(location.search).get('q') || ''} language={language} placeholder={t('search')} onSearch={()=>setMenuOpen(false)}/>
         <div className="header-tools">
           <button className="icon-button header-compare" type="button" aria-label={language === 'uk' ? 'Порівняти товари' : language === 'pl' ? 'Porównaj produkty' : 'Compare products'} onClick={() => setCompareOpen(true)}>
             <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20V7" /></svg>
