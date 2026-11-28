@@ -15,8 +15,8 @@ const text = {
     precision: 'Strefa precyzji',
     precisionText: 'Zatrzymaj szybszy wskaźnik w bardzo wąskiej strefie. Jej pozycja i tempo zmieniają się przy każdym starcie.',
     start: 'Uruchom', stop: 'Zatrzymaj', miss: 'Prawie — wskaźnik zatrzymał się poza polem. Spróbuj ponownie.',
-    hit: 'Celnie! Przygotowujemy nagrodę…', quiz: 'Tech quiz',
-    quizText: 'Osiem pytań z różnych dziedzin technologii. Do nagrody potrzebujesz co najmniej 7 poprawnych odpowiedzi.',
+    hit: 'Wskaźnik w strefie. Potwierdzamy wynik…', quiz: 'Tech quiz',
+    quizText: 'Osiem praktycznych pytań o wybór i konfigurację sprzętu. Do nagrody potrzebujesz co najmniej 7 poprawnych odpowiedzi.',
     question: 'Pytanie', of: 'z', score: 'Twój wynik', required: 'Do nagrody potrzeba 7/8.',
     ttt: 'Kółko i krzyżyk', tttText: 'Pokonaj sprytnego, ale omylnego bota. Zaczynasz jako X.',
     difficulty: 'Poziom: trudny', yourTurn: 'Twój ruch', botTurn: 'Bot myśli…', reset: 'Nowa plansza',
@@ -32,8 +32,8 @@ const text = {
   uk: {
     precision: 'Зона точності', precisionText: 'Зупини швидший вказівник у дуже вузькій зоні. Її позиція та швидкість змінюються під час кожного запуску.',
     start: 'Запустити', stop: 'Зупинити', miss: 'Майже — вказівник зупинився поза полем. Спробуй ще раз.',
-    hit: 'Влучно! Визначаємо невелику чесну нагороду…', quiz: 'Техноквіз',
-    quizText: 'Вісім запитань із різних сфер технологій. Для нагороди потрібно щонайменше 7 правильних відповідей.',
+    hit: 'Вказівник у зоні. Сервер підтверджує результат…', quiz: 'Техноквіз',
+    quizText: 'Вісім ситуацій про вибір і налаштування техніки. Для нагороди потрібно щонайменше 7 правильних відповідей.',
     question: 'Питання', of: 'з', score: 'Твій результат', required: 'Для нагороди потрібно 7/8.',
     ttt: 'Хрестики-нулики', tttText: 'Переможи розумного, але не безпомилкового бота. Ти граєш за X.',
     difficulty: 'Рівень: складний', yourTurn: 'Твій хід', botTurn: 'Бот думає…', reset: 'Нова гра',
@@ -49,8 +49,8 @@ const text = {
   en: {
     precision: 'Precision zone', precisionText: 'Stop the faster pointer inside a very narrow zone. Its position and speed change on every start.',
     start: 'Start', stop: 'Stop', miss: 'Close — the pointer stopped outside the field. Try again.',
-    hit: 'Great hit! Picking a small, fair reward…', quiz: 'Tech quiz',
-    quizText: 'Eight questions from different areas of technology. You need at least 7 correct answers.',
+    hit: 'Pointer in the zone. Confirming the result…', quiz: 'Tech quiz',
+    quizText: 'Eight practical questions about choosing and configuring hardware. You need at least 7 correct answers.',
     question: 'Question', of: 'of', score: 'Your score', required: 'You need 7/8 for a reward.',
     ttt: 'Tic-tac-toe', tttText: 'Beat a smart but fallible bot. You play as X.',
     difficulty: 'Level: hard', yourTurn: 'Your turn', botTurn: 'Bot is thinking…', reset: 'New board',
@@ -93,7 +93,13 @@ function Reward({ result, copy, hint, c }) {
 function GamesContent({ game }) {
   const { t, user, language, region, flash } = useStore();
   const c = text[language] || text.pl;
-  const [position, setPosition] = useState(0);
+  const precisionMarker = useRef(null);
+  const precisionPosition = useRef(0);
+  const precisionFrame = useRef(0);
+  const moveMarker = useCallback((position) => {
+    precisionPosition.current = position;
+    if (precisionMarker.current) precisionMarker.current.style.left = `${position}%`;
+  }, []);
   const precisionElapsedRef = useRef(0);
   const precisionLifetimeRef = useRef(30000);
   const precisionGate = useRef(false);
@@ -156,19 +162,18 @@ function GamesContent({ game }) {
 
   useEffect(() => {
     if (!running) return undefined;
-    let frame;
     const animate = (time) => {
       const elapsed = Math.max(0, time - startRef.current);
       if (elapsed >= precisionLifetimeRef.current) { setRunning(false); setPrecisionMessage(c.precisionExpired); return; }
       const phase = (elapsed % precisionCycleRef.current) / precisionCycleRef.current;
       const next = phase < 0.5 ? phase * 200 : (1 - phase) * 200;
       precisionElapsedRef.current = elapsed;
-      setPosition(next);
-      frame = requestAnimationFrame(animate);
+      moveMarker(next);
+      precisionFrame.current = requestAnimationFrame(animate);
     };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [running, c.precisionExpired]);
+    precisionFrame.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(precisionFrame.current);
+  }, [running, c.precisionExpired, moveMarker]);
 
   const gameState = useMemo(() => resultFor(board), [board]);
   const botTurn = tttBusy || tttLoading;
@@ -176,7 +181,7 @@ function GamesContent({ game }) {
   const precisionError = (error) => error.code === 'GAME_EXPIRED' ? c.precisionExpired : error.code === 'INVALID_GAME_TIME' ? c.timingError : error.message;
   const acceptPrecision = (data) => {
     const result = data.result;
-    setSpinReward(result); setPosition(result.position);
+    setSpinReward(result); moveMarker(result.position);
     setPrecisionMessage(result.used ? c.used : result.won ? c.won : c.miss);
   };
   const startPrecision = async () => {
@@ -186,21 +191,28 @@ function GamesContent({ game }) {
       const data = await api('/rewards/precision/start', { method: 'POST', body: JSON.stringify({ region }) });
       setPrecisionSession(data.sessionId); setPrecisionTarget(data.target); precisionCycleRef.current = data.cycleMs;
       precisionLifetimeRef.current = Math.max(0, data.expiresAt - data.serverTime);
-      startRef.current = performance.now(); precisionElapsedRef.current = 0; setPosition(0); setRunning(true);
+      startRef.current = performance.now(); precisionElapsedRef.current = 0; moveMarker(0); setRunning(true);
     } catch (error) { setPrecisionMessage(precisionError(error)); }
     finally { precisionGate.current = false; setPrecisionBusy(false); }
   };
   const stopPrecision = async () => {
     if (precisionGate.current || !precisionSession || !running) return;
-    precisionGate.current = true; setPrecisionBusy(true); setRunning(false); setPrecisionMessage(c.checking);
+    precisionGate.current = true;
+    cancelAnimationFrame(precisionFrame.current);
+    setPrecisionBusy(true);
+    setRunning(false);
+    const hit = Math.abs(precisionPosition.current - precisionTarget) <= 1.75;
+    setPrecisionMessage(hit ? c.hit : c.checking);
     const elapsedMs = precisionElapsedRef.current;
     try {
       acceptPrecision(await api(`/rewards/precision/${precisionSession}/stop`, { method: 'POST', body: JSON.stringify({ elapsedMs }) }));
     } catch (error) {
-      try {
-        const restored = await api(`/rewards/precision/${precisionSession}`);
-        if (restored.result) { acceptPrecision(restored); return; }
-      } catch { /* The original error explains why the result could not be confirmed. */ }
+      if (!error.status || error.status >= 500 || error.code === 'GAME_FINISHED') {
+        try {
+          const restored = await api(`/rewards/precision/${precisionSession}`, { timeoutMs: 5000 });
+          if (restored.result) { acceptPrecision(restored); return; }
+        } catch { /* The original error explains why the result could not be confirmed. */ }
+      }
       setPrecisionMessage(precisionError(error));
     } finally { precisionGate.current = false; setPrecisionBusy(false); }
   };
@@ -257,9 +269,9 @@ function GamesContent({ game }) {
       <div className="games-grid">
         {game === 'precision' && <section className="game-panel game-panel--precision">
           <div className="game-number">01</div><h2>{c.precision}</h2><p>{c.precisionText}</p>
-          <div className="precision-track"><span className="precision-zone" style={{ left: `${precisionTarget - 1.75}%` }} /><i style={{ left: `${position}%` }} /></div>
+          <div className="precision-track"><span className="precision-zone" style={{ left: `${precisionTarget - 1.75}%` }} /><i ref={precisionMarker} /></div>
           <button className="primary-button" type="button" disabled={precisionBusy} aria-busy={precisionBusy} onClick={running ? stopPrecision : startPrecision}>{precisionBusy ? c.checking : running ? c.stop : c.start}</button>
-          {precisionMessage && <p className="game-status">{precisionMessage}</p>}
+          {precisionMessage && <p className="game-status" role="status">{precisionMessage}</p>}
           <Reward result={spinReward} copy={() => flash(c.copied)} hint={c.copyHint} c={c} />
         </section>}
         {game === 'quiz' && <section className="game-panel game-panel--quiz">

@@ -6,6 +6,7 @@ const { requireAuth, requireModerator } = require('../middleware/auth');
 const { listProducts, getProduct } = require('../models/products');
 const { AppError, asyncHandler, sendError } = require('../utils/errors');
 const { currencyForRegion, normalizeRegion } = require('../utils/regions');
+const { marketEstimate, storageKey, splitModelStorage, comparableGrades } = require('../services/tradeInMarket');
 const { searchCatalogWithAssistant } = require('../services/catalogAssistant');
 const { enhanceAssistantResult, DEFAULT_MODEL } = require('../services/groqAssistant');
 
@@ -277,15 +278,16 @@ router.post(
       !category ||
       !brand ||
       !model ||
-      !['excellent', 'good', 'fair', 'damaged'].includes(condition)
+      !Object.hasOwn(comparableGrades, condition)
     )
       throw new AppError(400, 'VALIDATION_ERROR', 'Complete device data is required');
-    const regionalBase = { pl: 90000, ua: 800000, eu: 21000 }[region];
-    const multiplier = { excellent: 1, good: 0.78, fair: 0.55, damaged: 0.28 }[condition];
-    const checks = Object.values(answers).filter(Boolean).length;
-    const estimatedCents = Math.round(
-      regionalBase * multiplier * (0.82 + Math.min(checks, 6) * 0.03)
-    );
+    const modelInput = splitModelStorage(model);
+    const storage = clean(req.body?.storage, 16) || modelInput.storage;
+    if (storage && storageKey(storage) === null) throw new AppError(400, 'VALIDATION_ERROR', 'Use a storage value such as 256 GB');
+    const currency = currencyForRegion(region);
+    const result = await marketEstimate({ category, brand, model: modelInput.model, storage, region, currency, condition });
+    if (result.estimate === null) return res.json({ ...result, region, currency });
+    const estimatedCents = Math.round(result.estimate * 100);
     const item = {
       id: uuidv4(),
       userId: req.user.id,
@@ -293,11 +295,11 @@ router.post(
       brand,
       model,
       condition,
-      answers: JSON.stringify(answers),
+      answers: JSON.stringify({ ...answers, ...(storage ? { storage } : {}) }),
       estimatedCents,
       region,
-      currency: currencyForRegion(region),
-      status: 'estimated',
+      currency,
+      status: result.status,
       createdAt: Date.now(),
     };
     await getDB()
@@ -306,7 +308,7 @@ router.post(
     VALUES (@id, @userId, @category, @brand, @model, @condition, @answers, @estimatedCents, @region, @currency, @status, @createdAt)`
       )
       .run(item);
-    res.status(201).json({ ...item, answers, estimate: estimatedCents / 100 });
+    res.status(201).json({ ...item, ...result, answers });
   })
 );
 

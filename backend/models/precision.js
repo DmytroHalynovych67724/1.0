@@ -38,9 +38,11 @@ async function stopGame({ userId, id, elapsedMs }) {
   const phase = (elapsedMs % Number(row.cycleMs)) / Number(row.cycleMs);
   const position = phase < .5 ? phase * 200 : (1 - phase) * 200;
   const won = Math.abs(position - Number(row.target)) <= 1.75;
+  let storedResult;
   const commit = async (result) => {
     const updated = await getDB().prepare('UPDATE precision_sessions SET result=? WHERE id=? AND userId=? AND result IS NULL AND expiresAt>?').run(JSON.stringify(result), id, userId, Date.now());
     if (!updated.changes) throw new AppError(409, 'GAME_FINISHED', 'This game has already finished or expired');
+    storedResult = result;
   };
   if (won) {
     try { await play({ userId, region: row.region, game: 'spin', won: true, reward: rewardFor('spin'), result: { position }, commitResult: commit }); }
@@ -49,7 +51,7 @@ async function stopGame({ userId, id, elapsedMs }) {
       await commit({ won: true, used: true, rewardCode: null, position });
     }
   } else await commit({ won: false, rewardCode: null, position });
-  return currentGame({ userId, id });
+  return { ...view(row), result: storedResult };
 }
 
 module.exports = { currentGame, startGame, stopGame };

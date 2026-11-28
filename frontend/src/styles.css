@@ -2414,8 +2414,11 @@ textarea:focus {
   background: var(--lime);
   box-shadow: 0 0 30px rgba(51, 92, 255, 0.45);
 }
+.game-panel--precision > .primary-button { touch-action: manipulation; }
 .precision-track i {
   position: absolute;
+  left: 0;
+  transition: none;
   top: -12px;
   width: 4px;
   height: 39px;

@@ -1,0 +1,518 @@
+[
+  {
+    "id": "dock",
+    "prompt": {
+      "pl": "Laptop ma USB-C 10 Gb/s bez wyjścia obrazu. Stacja wymaga DisplayPort Alt Mode. Co zadziała?",
+      "uk": "USB-C ноутбука має 10 Гбіт/с, але без відеовиходу. Док потребує DisplayPort Alt Mode. Що запрацює?",
+      "en": "The laptop has 10 Gb/s USB-C without video. The dock requires DisplayPort Alt Mode. What works?"
+    },
+    "options": [
+      [
+        "data",
+        {
+          "pl": "USB, ale bez obrazu z tej stacji",
+          "uk": "USB, але без зображення через цей док",
+          "en": "USB, but no display through this dock"
+        }
+      ],
+      [
+        "full",
+        {
+          "pl": "USB i obraz do 4K",
+          "uk": "USB і відео до 4K",
+          "en": "USB and video up to 4K"
+        }
+      ],
+      [
+        "cable",
+        {
+          "pl": "Obraz po wymianie przewodu",
+          "uk": "Відео після заміни кабелю",
+          "en": "Video after replacing the cable"
+        }
+      ],
+      [
+        "driver",
+        {
+          "pl": "Obraz po instalacji sterownika monitora",
+          "uk": "Відео після встановлення драйвера монітора",
+          "en": "Video after installing the monitor driver"
+        }
+      ]
+    ],
+    "answer": "data"
+  },
+  {
+    "id": "ssd-fit",
+    "prompt": {
+      "pl": "Laptop obsługuje tylko dyski M.2 2280 NVMe. Który dysk pasuje?",
+      "uk": "Ноутбук підтримує тільки M.2 2280 NVMe. Який SSD підійде?",
+      "en": "The laptop supports only M.2 2280 NVMe. Which SSD fits?"
+    },
+    "options": [
+      [
+        "nvme",
+        {
+          "pl": "M.2 2280 NVMe 1 TB",
+          "uk": "M.2 2280 NVMe 1 ТБ",
+          "en": "M.2 2280 NVMe 1 TB"
+        }
+      ],
+      [
+        "sata",
+        {
+          "pl": "M.2 2280 SATA 1 TB",
+          "uk": "M.2 2280 SATA 1 ТБ",
+          "en": "M.2 2280 SATA 1 TB"
+        }
+      ],
+      [
+        "short",
+        {
+          "pl": "M.2 2230 NVMe 1 TB",
+          "uk": "M.2 2230 NVMe 1 ТБ",
+          "en": "M.2 2230 NVMe 1 TB"
+        }
+      ],
+      [
+        "large",
+        {
+          "pl": "SATA 2,5 cala 1 TB",
+          "uk": "SATA 2,5 дюйма 1 ТБ",
+          "en": "2.5-inch SATA 1 TB"
+        }
+      ]
+    ],
+    "answer": "nvme"
+  },
+  {
+    "id": "charging",
+    "prompt": {
+      "pl": "Laptop wymaga USB PD 65 W i 20 V. Który zestaw spełnia oba warunki?",
+      "uk": "Ноутбуку потрібні USB PD 65 Вт і 20 В. Який комплект відповідає обом умовам?",
+      "en": "A laptop requires 65 W USB PD at 20 V. Which setup meets both conditions?"
+    },
+    "options": [
+      [
+        "proper",
+        {
+          "pl": "PD 20 V / 3,25 A i kabel 5 A",
+          "uk": "PD 20 В / 3,25 А і кабель 5 А",
+          "en": "PD 20 V / 3.25 A and a 5 A cable"
+        }
+      ],
+      [
+        "limited",
+        {
+          "pl": "PD 20 V / 3,25 A i kabel 3 A",
+          "uk": "PD 20 В / 3,25 А і кабель 3 А",
+          "en": "PD 20 V / 3.25 A and a 3 A cable"
+        }
+      ],
+      [
+        "lower",
+        {
+          "pl": "PD 20 V / 2,25 A i kabel 5 A",
+          "uk": "PD 20 В / 2,25 А і кабель 5 А",
+          "en": "PD 20 V / 2.25 A and a 5 A cable"
+        }
+      ],
+      [
+        "wrong",
+        {
+          "pl": "Ładowarka 65 W bez USB PD",
+          "uk": "Зарядний пристрій 65 Вт без USB PD",
+          "en": "65 W charger without USB PD"
+        }
+      ]
+    ],
+    "answer": "proper"
+  },
+  {
+    "id": "band",
+    "prompt": {
+      "pl": "Telefon obsługuje LTE B3/B7/B20, ale nie B28. Na działce operator nadaje LTE wyłącznie w B28. Jaki wynik?",
+      "uk": "Телефон підтримує LTE B3/B7/B20, але не B28. На ділянці оператор має LTE лише на B28. Що буде?",
+      "en": "The phone supports LTE B3/B7/B20 but lacks B28. The carrier uses only LTE B28 at your location. What happens?"
+    },
+    "options": [
+      [
+        "unavailable",
+        {
+          "pl": "Brak LTE w tym miejscu",
+          "uk": "LTE в цьому місці не працюватиме",
+          "en": "LTE is unavailable there"
+        }
+      ],
+      [
+        "slow",
+        {
+          "pl": "LTE działa, tylko wolniej",
+          "uk": "LTE працюватиме повільніше",
+          "en": "LTE works at lower speed"
+        }
+      ],
+      [
+        "sim",
+        {
+          "pl": "Druga karta SIM dodaje obsługę B28",
+          "uk": "Друга SIM додасть підтримку B28",
+          "en": "A second SIM adds B28 support"
+        }
+      ],
+      [
+        "update",
+        {
+          "pl": "Wybór trybu LTE wymusza B28",
+          "uk": "Вибір режиму LTE примусово ввімкне B28",
+          "en": "Forcing LTE enables B28"
+        }
+      ]
+    ],
+    "answer": "unavailable"
+  },
+  {
+    "id": "refresh-path",
+    "prompt": {
+      "pl": "Monitor osiąga 144 Hz przy 1440p, ale adapter obsługuje w tej rozdzielczości tylko 60 Hz. Co sprawdzić najpierw?",
+      "uk": "Монітор підтримує 144 Гц при 1440p, але адаптер у цій роздільній здатності лише 60 Гц. Що перевірити першим?",
+      "en": "A monitor supports 144 Hz at 1440p, but the adapter supports only 60 Hz at that resolution. What should you check first?"
+    },
+    "options": [
+      [
+        "link",
+        {
+          "pl": "Połączenie bez adaptera zgodne z 1440p / 144 Hz",
+          "uk": "Пряме підключення з підтримкою 1440p / 144 Гц",
+          "en": "A direct connection rated for 1440p / 144 Hz"
+        }
+      ],
+      [
+        "hdr",
+        {
+          "pl": "Tryb HDR monitora",
+          "uk": "Режим HDR монітора",
+          "en": "The monitor HDR setting"
+        }
+      ],
+      [
+        "fps",
+        {
+          "pl": "Limit FPS w grze",
+          "uk": "Ліміт FPS у грі",
+          "en": "The game's FPS cap"
+        }
+      ],
+      [
+        "memory",
+        {
+          "pl": "Ilość pamięci RAM",
+          "uk": "Обсяг оперативної пам’яті",
+          "en": "Installed RAM capacity"
+        }
+      ]
+    ],
+    "answer": "link"
+  },
+  {
+    "id": "battery-ratio",
+    "prompt": {
+      "pl": "Bateria miała 60 Wh, a jej pełna pojemność to teraz 42 Wh. Jaki procent zachowała?",
+      "uk": "Батарея мала 60 Вт·год, а зараз її повна ємність 42 Вт·год. Який відсоток зберігся?",
+      "en": "A battery was rated at 60 Wh and now holds 42 Wh at full charge. What percentage remains?"
+    },
+    "options": [
+      [
+        "70",
+        {
+          "pl": "70%",
+          "uk": "70%",
+          "en": "70%"
+        }
+      ],
+      [
+        "42",
+        {
+          "pl": "42%",
+          "uk": "42%",
+          "en": "42%"
+        }
+      ],
+      [
+        "58",
+        {
+          "pl": "58%",
+          "uk": "58%",
+          "en": "58%"
+        }
+      ],
+      [
+        "30",
+        {
+          "pl": "30%",
+          "uk": "30%",
+          "en": "30%"
+        }
+      ]
+    ],
+    "answer": "70"
+  },
+  {
+    "id": "backup-check",
+    "prompt": {
+      "pl": "Przed resetem telefonu kopia zdjęć jest na dysku. Który test najlepiej ogranicza ryzyko utraty danych?",
+      "uk": "Перед скиданням телефона копія фото є на диску. Яка перевірка найкраще знижує ризик втрати даних?",
+      "en": "Photos have been copied to a drive before a phone reset. Which test best reduces data-loss risk?"
+    },
+    "options": [
+      [
+        "restore",
+        {
+          "pl": "Odtworzyć kilka plików z kopii i otworzyć je",
+          "uk": "Відновити кілька файлів із копії та відкрити їх",
+          "en": "Restore and open a sample of files from the backup"
+        }
+      ],
+      [
+        "size",
+        {
+          "pl": "Sprawdzić tylko rozmiar katalogu",
+          "uk": "Перевірити лише розмір папки",
+          "en": "Check only the folder size"
+        }
+      ],
+      [
+        "names",
+        {
+          "pl": "Porównać same nazwy plików",
+          "uk": "Порівняти лише назви файлів",
+          "en": "Compare filenames only"
+        }
+      ],
+      [
+        "dates",
+        {
+          "pl": "Sprawdzić datę utworzenia folderu",
+          "uk": "Перевірити дату створення папки",
+          "en": "Check the folder creation date"
+        }
+      ]
+    ],
+    "answer": "restore"
+  },
+  {
+    "id": "ram-config",
+    "prompt": {
+      "pl": "Laptop ma 8 GB wlutowane i jedno wolne gniazdo DDR4 SO-DIMM do 16 GB. Jak uzyskać 24 GB?",
+      "uk": "У ноутбуці 8 ГБ розпаяно й є один вільний слот DDR4 SO-DIMM до 16 ГБ. Як отримати 24 ГБ?",
+      "en": "A laptop has 8 GB soldered RAM and one free DDR4 SO-DIMM slot supporting up to 16 GB. How do you get 24 GB?"
+    },
+    "options": [
+      [
+        "add16",
+        {
+          "pl": "Dodać 16 GB DDR4 SO-DIMM",
+          "uk": "Додати 16 ГБ DDR4 SO-DIMM",
+          "en": "Add a 16 GB DDR4 SO-DIMM"
+        }
+      ],
+      [
+        "add8",
+        {
+          "pl": "Dodać 8 GB DDR4 SO-DIMM",
+          "uk": "Додати 8 ГБ DDR4 SO-DIMM",
+          "en": "Add an 8 GB DDR4 SO-DIMM"
+        }
+      ],
+      [
+        "add24",
+        {
+          "pl": "Dodać 24 GB DDR4 SO-DIMM",
+          "uk": "Додати 24 ГБ DDR4 SO-DIMM",
+          "en": "Add a 24 GB DDR4 SO-DIMM"
+        }
+      ],
+      [
+        "ddr5",
+        {
+          "pl": "Dodać 16 GB DDR5 SO-DIMM",
+          "uk": "Додати 16 ГБ DDR5 SO-DIMM",
+          "en": "Add a 16 GB DDR5 SO-DIMM"
+        }
+      ]
+    ],
+    "answer": "add16"
+  },
+  {
+    "id": "network",
+    "prompt": {
+      "pl": "Przy tej samej sieci laptop osiąga 900 Mb/s kablem, a 70 Mb/s przez Wi-Fi w drugim pokoju. Co warto sprawdzić najpierw?",
+      "uk": "У тій самій мережі ноутбук має 900 Мбіт/с кабелем і 70 Мбіт/с через Wi‑Fi в іншій кімнаті. Що перевірити спочатку?",
+      "en": "On the same network a laptop gets 900 Mb/s wired and 70 Mb/s over Wi-Fi in another room. What should you test first?"
+    },
+    "options": [
+      [
+        "near",
+        {
+          "pl": "Wi-Fi blisko routera, na tym samym urządzeniu",
+          "uk": "Wi‑Fi біля роутера на тому самому ноутбуці",
+          "en": "Wi-Fi next to the router on the same laptop"
+        }
+      ],
+      [
+        "plan",
+        {
+          "pl": "Prędkość nowego, droższego abonamentu",
+          "uk": "Швидкість нового дорожчого тарифу",
+          "en": "The speed of a more expensive plan"
+        }
+      ],
+      [
+        "disk",
+        {
+          "pl": "Zapis sekwencyjny dysku SSD",
+          "uk": "Послідовний запис SSD",
+          "en": "SSD sequential write speed"
+        }
+      ],
+      [
+        "monitor",
+        {
+          "pl": "Częstotliwość odświeżania ekranu",
+          "uk": "Частоту оновлення екрана",
+          "en": "Display refresh rate"
+        }
+      ]
+    ],
+    "answer": "near"
+  },
+  {
+    "id": "video-transfer",
+    "prompt": {
+      "pl": "Plik ma 12 GB. Połączenie zapisuje stabilnie 100 MB/s. Ile potrwa transfer bez narzutu (1 GB = 1000 MB)?",
+      "uk": "Файл важить 12 ГБ. Стабільна швидкість запису 100 МБ/с. Скільки триває передача без накладних витрат (1 ГБ = 1000 МБ)?",
+      "en": "A file is 12 GB and the connection writes steadily at 100 MB/s. How long does it take, ignoring overhead (1 GB = 1000 MB)?"
+    },
+    "options": [
+      [
+        "120",
+        {
+          "pl": "2 minuty",
+          "uk": "2 хвилини",
+          "en": "2 minutes"
+        }
+      ],
+      [
+        "12",
+        {
+          "pl": "12 sekund",
+          "uk": "12 секунд",
+          "en": "12 seconds"
+        }
+      ],
+      [
+        "960",
+        {
+          "pl": "16 minut",
+          "uk": "16 хвилин",
+          "en": "16 minutes"
+        }
+      ],
+      [
+        "60",
+        {
+          "pl": "1 minuta",
+          "uk": "1 хвилина",
+          "en": "1 minute"
+        }
+      ]
+    ],
+    "answer": "120"
+  },
+  {
+    "id": "model-match",
+    "prompt": {
+      "pl": "Dwie oferty noszą nazwę tej samej serii laptopa, lecz mają inny GPU. Co najlepiej potwierdza fabryczną konfigurację?",
+      "uk": "У двох оголошеннях одна серія ноутбука, але різні GPU. Що найкраще підтвердить заводську комплектацію?",
+      "en": "Two laptops have the same series name but different GPUs. What best identifies the factory configuration?"
+    },
+    "options": [
+      [
+        "sku",
+        {
+          "pl": "Pełny kod produktu w katalogu producenta",
+          "uk": "Повний код продукту в каталозі виробника",
+          "en": "The full product code in the manufacturer's catalog"
+        }
+      ],
+      [
+        "family",
+        {
+          "pl": "Sama nazwa serii",
+          "uk": "Лише назва серії",
+          "en": "The series name alone"
+        }
+      ],
+      [
+        "case",
+        {
+          "pl": "Zdjęcie pokrywy i klawiatury",
+          "uk": "Фото кришки й клавіатури",
+          "en": "A photo of the lid and keyboard"
+        }
+      ],
+      [
+        "size",
+        {
+          "pl": "Przekątna i rozdzielczość ekranu",
+          "uk": "Діагональ і роздільна здатність екрана",
+          "en": "Screen size and resolution"
+        }
+      ]
+    ],
+    "answer": "sku"
+  },
+  {
+    "id": "storage-needs",
+    "prompt": {
+      "pl": "Gra wymaga 80 GB na pliki i 30 GB wolnych na aktualizacje. Masz 96 GB wolnych. Ile co najmniej zwolnić?",
+      "uk": "Гра потребує 80 ГБ для файлів і ще 30 ГБ вільного місця для оновлень. Вільно 96 ГБ. Скільки мінімум звільнити?",
+      "en": "A game needs 80 GB for files and 30 GB free for updates. You have 96 GB free. How much more space do you need?"
+    },
+    "options": [
+      [
+        "14",
+        {
+          "pl": "14 GB",
+          "uk": "14 ГБ",
+          "en": "14 GB"
+        }
+      ],
+      [
+        "16",
+        {
+          "pl": "16 GB",
+          "uk": "16 ГБ",
+          "en": "16 GB"
+        }
+      ],
+      [
+        "30",
+        {
+          "pl": "30 GB",
+          "uk": "30 ГБ",
+          "en": "30 GB"
+        }
+      ],
+      [
+        "110",
+        {
+          "pl": "110 GB",
+          "uk": "110 ГБ",
+          "en": "110 GB"
+        }
+      ]
+    ],
+    "answer": "14"
+  }
+]

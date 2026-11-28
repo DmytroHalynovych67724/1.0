@@ -377,12 +377,27 @@ test('marketplace tools save searches, price watches, trade-ins, reviews and rep
   const alerts = await request('/api/marketplace/alerts', { token: buyer.token });
   assert.equal(alerts.body[0].targetPrice, 2200);
 
-  const trade = await request('/api/marketplace/trade-in', {
-    method: 'POST', token: buyer.token,
-    body: { category: 'Smartfony', brand: 'Apple', model: 'iPhone 13', condition: 'good', answers: { screen: true, battery: true }, region: 'pl' },
+  const valRequest = (body) => request('/api/marketplace/trade-in', {
+    method: 'POST', token: buyer.token, body: { category: 'Smartfony', brand: 'Google', model: 'Market Test 25', storage: '256GB', condition: 'good', region: 'pl', ...body },
   });
+  const absent = await valRequest({});
+  assert.equal(absent.response.status, 200);
+  assert.equal(absent.body.estimate, null);
+  const comparable = { category: 'Smartfony', brand: 'Google', model: 'Market Test 25', condition: 'used', specs: { storage: '256 GB' }, deviceDetails: { grade: 'B' } };
+  const firstMatch = await createProduct({ ...comparable, title: 'Market Test 25 first', price: 800 });
+  const secondMatch = await createProduct({ ...comparable, title: 'Market Test 25 second', price: 1000 });
+  await createProduct({ ...comparable, model: 'Market Test 25 Pro', price: 2000 });
+  await createProduct({ ...comparable, specs: { storage: '128 GB' }, price: 600 });
+  await createProduct({ ...comparable, region: 'ua', price: 9000 });
+  await createProduct({ ...comparable, deviceDetails: { grade: 'D' }, price: 200 });
+  const trade = await valRequest({ model: 'Google Market Test 25 256GB', storage: '' });
   assert.equal(trade.response.status, 201);
-  assert.equal(trade.body.estimate > 0, true);
+  assert.deepEqual(trade.body.range, { min: 800, max: 1000 });
+  assert.equal(trade.body.estimate, 900);
+  assert.deepEqual(trade.body.comparables.filter((item) => item.sameCondition).map((item) => item.id), [firstMatch.id, secondMatch.id]);
+  const history = await request('/api/marketplace/trade-in', { token: buyer.token });
+  assert.equal(history.body.length, 1);
+  assert.equal(history.body[0].estimate, 900);
 
   const review = await request(`/api/marketplace/products/${product.id}/reviews`, {
     method: 'POST', token: buyer.token, body: { rating: 5, comment: 'Very useful model.' },
@@ -1276,7 +1291,7 @@ test('daily mini-games issue server-side personal promo codes', async () => {
   const sameDailyQuiz = await request('/api/rewards/quiz?language=uk', { token: player.token });
   assert.deepEqual(dailyQuiz.body.questions.map((question) => [question.id, question.options.map((option) => option.value)]), sameDailyQuiz.body.questions.map((question) => [question.id, question.options.map((option) => option.value)]));
   assert.equal(dailyQuiz.body.questions.some((question) => 'answer' in question || question.options.some((option) => 'correct' in option)), false);
-  const correctAnswers = { storage: 'ssd', refresh: 'refresh', usb: 'usb-c', battery: 'cool', oled: 'oled', ram: 'active', ip68: 'water', nfc: 'nfc', wifi6: 'wireless', gpu: 'gpu', resolution: '4k', backup: 'backup', hdmi: 'hdmi', cores: 'units', 'used-phone': 'imei' };
+  const correctAnswers = { 'dock': 'data', 'ssd-fit': 'nvme', 'charging': 'proper', 'band': 'unavailable', 'refresh-path': 'link', 'battery-ratio': '70', 'backup-check': 'restore', 'ram-config': 'add16', 'network': 'near', 'video-transfer': '120', 'model-match': 'sku', 'storage-needs': '14' };
   const fullAnswers = dailyQuiz.body.questions.map((question) => ({ questionId: question.id, answer: correctAnswers[question.id] }));
   const incompleteQuiz = await request('/api/rewards/quiz', { method: 'POST', token: player.token, body: { region: 'pl', answers: fullAnswers.slice(0, 7) } });
   assert.equal(incompleteQuiz.response.status, 400);
@@ -1443,7 +1458,7 @@ test('quiz persists ordered answers, resumes across languages and ignores forged
   const initial = challenge.body;
   const first = initial.questions[0];
   const second = initial.questions[1];
-  const correctAnswers = { storage: 'ssd', refresh: 'refresh', usb: 'usb-c', battery: 'cool', oled: 'oled', ram: 'active', ip68: 'water', nfc: 'nfc', wifi6: 'wireless', gpu: 'gpu', resolution: '4k', backup: 'backup', hdmi: 'hdmi', cores: 'units', 'used-phone': 'imei' };
+  const correctAnswers = { 'dock': 'data', 'ssd-fit': 'nvme', 'charging': 'proper', 'band': 'unavailable', 'refresh-path': 'link', 'battery-ratio': '70', 'backup-check': 'restore', 'ram-config': 'add16', 'network': 'near', 'video-transfer': '120', 'model-match': 'sku', 'storage-needs': '14' };
   const wrongFirst = first.options.find((option) => option.value !== correctAnswers[first.id]).value;
   const answerBody = { sessionId: initial.sessionId, revision: 0, questionId: first.id, answer: wrongFirst, correct: 8, score: 100, won: true, region: 'eu' };
   assert.equal((await request('/api/rewards/quiz/answer', { method: 'POST', token: outsider.token, body: answerBody })).response.status, 404);
