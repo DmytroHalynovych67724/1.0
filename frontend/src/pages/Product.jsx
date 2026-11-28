@@ -1,3 +1,4 @@
+import ListingPriceCheck from '../components/ListingPriceCheck';
 import ProductImage from '../components/ProductImage';
 import SaleTerms from '../components/SaleTerms';
 import { specLabels as specWords } from '../specLabels.mjs';
@@ -237,6 +238,9 @@ function ProductDetails({ id }) {
             {formatPrice(product.price, product.currency)}
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
           </div>
+          {!product.isDemo && product.status === 'active' && product.stock > 0 && (
+            <ListingPriceCheck key={language} product={product} language={language} formatPrice={formatPrice} />
+          )}
           {own ? <div className="listing-owner-panel"><span className="section-label">{oc.own}</span><p>{oc.text}</p><Link className="primary-button primary-button--wide" to={`/account?tab=listings&edit=${product.id}`}>{oc.edit}</Link><Link className="quiet-button quiet-button--wide" to="/account?tab=messages">{oc.messages}</Link></div> : <div className="listing-buyer-actions">
           <button
             className="primary-button primary-button--wide"

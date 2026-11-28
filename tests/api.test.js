@@ -395,6 +395,14 @@ test('marketplace tools save searches, price watches, trade-ins, reviews and rep
   assert.deepEqual(trade.body.range, { min: 800, max: 1000 });
   assert.equal(trade.body.estimate, 900);
   assert.deepEqual(trade.body.comparables.filter((item) => item.sameCondition).map((item) => item.id), [firstMatch.id, secondMatch.id]);
+  const checked = await createProduct({ ...comparable, title: 'Market Test 25 seller price', price: 750 });
+  const priceCheck = await request(`/api/marketplace/products/${checked.id}/price-check`, { method: 'POST', body: { language: 'uk' } });
+  assert.equal(priceCheck.response.status, 200);
+  assert.equal(priceCheck.body.verdict, 'below');
+  assert.equal(priceCheck.body.count, 2);
+  assert.deepEqual(priceCheck.body.range, { min: 800, max: 1000 });
+  assert.equal(priceCheck.body.assistant, 'local');
+  assert.equal(priceCheck.body.comparables.some((item) => item.id === checked.id), false);
   const history = await request('/api/marketplace/trade-in', { token: buyer.token });
   assert.equal(history.body.length, 1);
   assert.equal(history.body[0].estimate, 900);

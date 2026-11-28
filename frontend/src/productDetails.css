@@ -77,3 +77,11 @@ html[data-theme='dark'] .listing-status-row .is-available { color: #8cd7aa; }
   .product-page-react .product-main-image img { animation: listing-photo-in .2s ease-out both; }
   @keyframes listing-photo-in { from { opacity: .4; } to { opacity: 1; } }
 }
+
+.listing-price-check { margin-bottom: 16px; font-size: 13px; line-height: 1.5; }
+.listing-price-check > [role="status"] { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.listing-price-check p { margin: 6px 0 0; color: var(--muted); }
+.listing-price-check details { margin-top: 8px; color: var(--brand); }
+.listing-price-check summary { cursor: pointer; }
+.listing-price-verdict { color: var(--ink); }
+.listing-price-verdict.is-below { color: var(--brand); }

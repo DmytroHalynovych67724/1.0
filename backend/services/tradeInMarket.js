@@ -34,27 +34,33 @@ function splitModelStorage(value) {
   return match ? { model: match[1].trim(), storage: match[2] } : { model: value, storage: '' };
 }
 
-async function marketEstimate({ category, brand, model, storage, region, currency, condition }) {
+async function marketEstimate({
+  category, brand, model, storage, region, currency, condition,
+  listingCondition = 'used', excludeId = '', configuration = {}, marketVersion,
+}) {
   const rows = await getDB().prepare(`
     SELECT p.id,p.title,p.brand,p.model,p.priceCents,p.specs,p.deviceDetails,p.supplyDetails
     FROM products p LEFT JOIN users u ON u.id = p.createdBy
     WHERE p.region = @region AND p.currency = @currency AND p.category = @category COLLATE NOCASE
-      AND p.brand = @brand COLLATE NOCASE AND p.condition = 'used' AND p.status = 'active'
+      AND p.brand = @brand COLLATE NOCASE AND p.condition = @listingCondition AND p.status = 'active'
+      AND p.id != @excludeId
       AND p.moderationStatus = 'approved' AND p.stock > 0 AND p.priceCents > 0
       AND p.id NOT LIKE 'demo-%' AND (u.accountStatus IS NULL OR u.accountStatus = 'active')
     ORDER BY p.createdAt DESC LIMIT 500
-  `).all({ category, brand, region, currency });
+  `).all({ category, brand, region, currency, listingCondition, excludeId });
   const requestedModel = modelKey(model, brand);
   const requestedStorage = storageKey(storage);
-  const grades = comparableGrades[condition];
+  const grades = comparableGrades[condition] || [];
   const offers = rows.flatMap((row) => {
     const device = parse(row.deviceDetails);
     const supply = parse(row.supplyDetails);
     if (!requestedModel || ![modelKey(row.model, row.brand), key(device.productCode), key(supply.sku)].includes(requestedModel)) return [];
     if (supply.availability && supply.availability !== 'in_stock') return [];
+    if (marketVersion && key(supply.marketVersion) !== key(marketVersion)) return [];
     const specs = parse(row.specs);
+    if (Object.entries(configuration).some(([field, value]) => value && key(specs[field]) !== key(value))) return [];
     if (requestedStorage && storageKey(specs.storage) !== requestedStorage) return [];
-    return [{ id: row.id, title: row.title, price: row.priceCents / 100, grade: device.grade || null, sameCondition: grades.includes(device.grade) }];
+    return [{ id: row.id, title: row.title, price: row.priceCents / 100, grade: device.grade || null, sameCondition: listingCondition === 'new' || grades.includes(device.grade) }];
   });
   const matched = offers.filter((offer) => offer.sameCondition).sort((a, b) => a.price - b.price);
   const comparables = [...matched, ...offers.filter((offer) => !offer.sameCondition)].slice(0, 4);

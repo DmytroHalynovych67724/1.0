@@ -5,6 +5,8 @@ const { getDB } = require('../db');
 const { requireAuth, requireModerator } = require('../middleware/auth');
 const { listProducts, getProduct } = require('../models/products');
 const { AppError, asyncHandler, sendError } = require('../utils/errors');
+const { isPublicProduct } = require('../utils/catalog');
+const { assessListingPrice } = require('../services/listingPrice');
 const { currencyForRegion, normalizeRegion } = require('../utils/regions');
 const { marketEstimate, storageKey, splitModelStorage, comparableGrades } = require('../services/tradeInMarket');
 const { searchCatalogWithAssistant } = require('../services/catalogAssistant');
@@ -42,6 +44,15 @@ const assistantLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: process.env.
 router.get('/assistant/status', (_req,res) => res.json({ configured: Boolean(process.env.GROQ_API_KEY?.trim()), model: (process.env.GROQ_MODEL || DEFAULT_MODEL).trim() }));
 router.get('/assistant', assistantLimiter, asyncHandler(assistantHandler));
 router.post('/assistant', assistantLimiter, asyncHandler(assistantHandler));
+router.post('/products/:id/price-check', assistantLimiter, asyncHandler(async (req, res) => {
+  const product = await getProduct(req.params.id);
+  if (!isPublicProduct(product) || product.status !== 'active' || product.isDemo || product.stock < 1) {
+    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Active listing not found');
+  }
+  const language = ['pl', 'uk', 'en'].includes(req.body?.language) ? req.body.language : 'pl';
+  res.json(await assessListingPrice(product, language));
+}));
+
 
 router.post(
   '/newsletter',
