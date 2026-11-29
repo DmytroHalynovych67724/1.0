@@ -26,6 +26,12 @@ const text = {
     precisionExpired: 'Sesja wygasła. Uruchom grę ponownie.', timingError: 'Nie udało się potwierdzić czasu. Sprawdź połączenie i spróbuj ponownie.', checking: 'Sprawdzam wynik…',
     review: 'Sprawdź odpowiedzi', yourAnswer: 'Twoja odpowiedź', correctAnswer: 'Poprawna odpowiedź', quizUsed: 'Dzisiejsza próba została już zakończona.', tomorrow: 'Kolejna próba jutro.',
     loading: 'Ładuję pytania…', retry: 'Spróbuj ponownie',
+    chooseMarket: 'Wybierz region i spróbuj ponownie.',
+    quizResume: 'Wczytaj aktualne pytanie i spróbuj ponownie.',
+    boardExpired: 'Sesja wygasła lub jest niedostępna. Zacznij od nowej planszy.',
+    boardResume: 'Plansza się zmieniła. Wybierz wolne pole lub zacznij nową grę.',
+    boardFinished: 'Koniec gry',
+    cell: 'Pole', emptyCell: 'puste', copyFailed: 'Nie udało się skopiować kodu. Możesz zaznaczyć go i skopiować ręcznie.',
     freeShipping: 'Darmowa dostawa', newDiscount: 'na nowy sprzęt ze sklepu', usedGift: 'prezent do używanego sprzętu',
     gifts: { care_kit: 'zestaw do czyszczenia', eco_pack: 'opakowanie ochronne', usb_c_cable: 'kabel USB‑C', device_inspection: 'bezpłatna kontrola urządzenia' },
   },
@@ -43,6 +49,12 @@ const text = {
     precisionExpired: 'Сесія завершилася. Запусти гру знову.', timingError: 'Не вдалося підтвердити час. Перевір з’єднання й спробуй знову.', checking: 'Перевіряю результат…',
     review: 'Переглянути відповіді', yourAnswer: 'Твоя відповідь', correctAnswer: 'Правильна відповідь', quizUsed: 'Сьогоднішню спробу вже завершено.', tomorrow: 'Наступна спроба завтра.',
     loading: 'Завантажую запитання…', retry: 'Спробувати знову',
+    chooseMarket: 'Вибери регіон і спробуй знову.',
+    quizResume: 'Завантаж поточне запитання й спробуй знову.',
+    boardExpired: 'Сесія завершилася або недоступна. Почни нову гру.',
+    boardResume: 'Поле змінилося. Обери вільну клітинку або почни нову гру.',
+    boardFinished: 'Гру завершено',
+    cell: 'Клітинка', emptyCell: 'порожня', copyFailed: 'Не вдалося скопіювати код. Його можна виділити й скопіювати вручну.',
     freeShipping: 'Безкоштовна доставка', newDiscount: 'на нову техніку від магазину', usedGift: 'подарунок до вживаної техніки',
     gifts: { care_kit: 'набір для чищення', eco_pack: 'захисне пакування', usb_c_cable: 'кабель USB‑C', device_inspection: 'безкоштовна перевірка пристрою' },
   },
@@ -59,10 +71,40 @@ const text = {
     precisionExpired: 'This session expired. Start the game again.', timingError: 'Could not confirm timing. Check your connection and try again.', checking: 'Checking the result…',
     review: 'Review your answers', yourAnswer: 'Your answer', correctAnswer: 'Correct answer', quizUsed: 'Today’s attempt has already been completed.', tomorrow: 'Next attempt tomorrow.',
     loading: 'Loading questions…', retry: 'Try again',
+    chooseMarket: 'Choose a region and try again.',
+    quizResume: 'Reload the current question and try again.',
+    boardExpired: 'This session expired or is unavailable. Start a new board.',
+    boardResume: 'The board changed. Choose an empty cell or start a new board.',
+    boardFinished: 'Game over',
+    cell: 'Cell', emptyCell: 'empty', copyFailed: 'Could not copy the code. You can select and copy it manually.',
     freeShipping: 'Free delivery', newDiscount: 'on new store items', usedGift: 'gift with a pre-owned item',
     gifts: { care_kit: 'care kit', eco_pack: 'protective packaging', usb_c_cable: 'USB‑C cable', device_inspection: 'free device inspection' },
   },
 };
+
+const gameErrorKeys = {
+  INVALID_REGION: 'chooseMarket',
+  QUIZ_NOT_FOUND: 'quizResume',
+  QUIZ_EXPIRED: 'quizResume',
+  STALE_QUIZ_ANSWER: 'quizResume',
+  INVALID_QUIZ_ANSWER: 'quizResume',
+  DAILY_ATTEMPT_USED: 'quizUsed',
+  GAME_NOT_FOUND: 'boardExpired',
+  GAME_EXPIRED: 'boardExpired',
+  GAME_FINISHED: 'boardFinished',
+  STALE_GAME_MOVE: 'boardResume',
+  INVALID_GAME_MOVE: 'boardResume',
+  CELL_OCCUPIED: 'boardResume',
+  INVALID_GAME_TIME: 'timingError',
+};
+
+function gameStatus(notice, copy, game) {
+  if (typeof notice === 'string') return copy[notice] || notice;
+  const key = game === 'precision' && ['GAME_NOT_FOUND', 'GAME_EXPIRED', 'GAME_FINISHED'].includes(notice.code)
+    ? 'precisionExpired'
+    : gameErrorKeys[notice.code];
+  return copy[key] || notice.message;
+}
 
 function resultFor(board) {
   const line = lines.find((candidate) => board[candidate[0]] && candidate.every((index) => board[index] === board[candidate[0]]));
@@ -70,28 +112,36 @@ function resultFor(board) {
   return board.every(Boolean) ? { winner: 'draw', line: [] } : { winner: null, line: [] };
 }
 
-function Reward({ result, copy, hint, c }) {
-  const { formatPrice, language } = useStore();
+function Reward({ result, c }) {
+  const { formatPrice, language, flash } = useStore();
   if (!result?.rewardCode) return null;
   const gift = c.gifts[result.giftKey] || c.usedGift;
   const shippingTitle = { uk: 'Знижка на доставку', pl: 'Rabat na dostawę', en: 'Shipping discount' }[language];
   const title = result.rewardType === 'shipping' ? shippingTitle : `${result.percent}% ${c.newDiscount}`;
   const alternative = result.rewardType === 'smart' ? `${gift} — ${c.usedGift}` : null;
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(result.rewardCode);
+      flash(c.copied);
+    } catch {
+      flash(c.copyFailed);
+    }
+  };
   return (
-    <button className="reward-code" type="button" onClick={() => { navigator.clipboard.writeText(result.rewardCode).then(copy).catch(() => {}); }}>
+    <button className="reward-code" type="button" onClick={copyCode}>
       <span>{result.rewardType === 'shipping' ? formatPrice((result.maxDiscountCents || 0) / 100, result.currency) : `${result.percent}%`}</span>
       <b>{title}</b>
       {alternative && <small>{alternative}</small>}
       {result.maxDiscountCents != null && <small>{language === 'uk' ? 'Максимум' : language === 'en' ? 'Maximum' : 'Maksymalnie'}: {formatPrice(result.maxDiscountCents / 100, result.currency)}</small>}
       <small>{language === 'uk' ? '7 днів · один раз · нова техніка магазину' : language === 'en' ? '7 days · single use · new store devices' : '7 dni · jeden raz · nowy sprzęt sklepu'}</small>
       <code>{result.rewardCode}</code>
-      <small>{hint}</small>
+      <small>{c.copyHint}</small>
     </button>
   );
 }
 
 function GamesContent({ game }) {
-  const { t, user, language, region, flash } = useStore();
+  const { t, user, language, region } = useStore();
   const c = text[language] || text.pl;
   const precisionMarker = useRef(null);
   const precisionPosition = useRef(0);
@@ -129,8 +179,8 @@ function GamesContent({ game }) {
   const receiveGame = useCallback((data) => {
     setBoard(data.board); setTttSession({ id: data.sessionId, revision: data.revision });
     setTttReward(data.reward);
-    setGameMessage(data.reward?.used ? c.used : data.winner === 'X' ? c.won : data.winner === 'O' ? c.lost : data.winner === 'draw' ? c.draw : '');
-  }, [c.used, c.won, c.lost, c.draw]);
+    setGameMessage(data.reward?.used ? 'used' : data.winner === 'X' ? 'won' : data.winner === 'O' ? 'lost' : data.winner === 'draw' ? 'draw' : '');
+  }, []);
 
   useEffect(() => {
     if (!user || game !== 'tictactoe') return;
@@ -139,7 +189,7 @@ function GamesContent({ game }) {
       if (!active) return;
       if (data.region === region) receiveGame(data);
       else { setBoard(Array(9).fill(null)); setTttSession(null); setTttReward(null); setGameMessage(''); }
-    }).catch((error) => { if (active && ![404, 410].includes(error.status)) setGameMessage(error.message); }).finally(() => { if (active) setTttLoading(false); });
+    }).catch((error) => { if (active && ![404, 410].includes(error.status)) setGameMessage(error); }).finally(() => { if (active) setTttLoading(false); });
     return () => { active = false; };
   }, [user, game, region, receiveGame]);
 
@@ -154,7 +204,7 @@ function GamesContent({ game }) {
     api(`/rewards/quiz?language=${language}&region=${region}`).then((data) => {
       if (!active) return;
       receiveQuiz(data);
-    }).catch((error) => { if (active) setQuizError(error.message); }).finally(() => { if (active) setQuizLoading(false); });
+    }).catch((error) => { if (active) setQuizError(error); }).finally(() => { if (active) setQuizLoading(false); });
     return () => { active = false; };
   }, [game, language, user, quizReload, region, receiveQuiz]);
 
@@ -164,7 +214,7 @@ function GamesContent({ game }) {
     if (!running) return undefined;
     const animate = (time) => {
       const elapsed = Math.max(0, time - startRef.current);
-      if (elapsed >= precisionLifetimeRef.current) { setRunning(false); setPrecisionMessage(c.precisionExpired); return; }
+      if (elapsed >= precisionLifetimeRef.current) { setRunning(false); setPrecisionMessage('precisionExpired'); return; }
       const phase = (elapsed % precisionCycleRef.current) / precisionCycleRef.current;
       const next = phase < 0.5 ? phase * 200 : (1 - phase) * 200;
       precisionElapsedRef.current = elapsed;
@@ -173,16 +223,15 @@ function GamesContent({ game }) {
     };
     precisionFrame.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(precisionFrame.current);
-  }, [running, c.precisionExpired, moveMarker]);
+  }, [running, moveMarker]);
 
   const gameState = useMemo(() => resultFor(board), [board]);
   const botTurn = tttBusy || tttLoading;
 
-  const precisionError = (error) => error.code === 'GAME_EXPIRED' ? c.precisionExpired : error.code === 'INVALID_GAME_TIME' ? c.timingError : error.message;
   const acceptPrecision = (data) => {
     const result = data.result;
     setSpinReward(result); moveMarker(result.position);
-    setPrecisionMessage(result.used ? c.used : result.won ? c.won : c.miss);
+    setPrecisionMessage(result.used ? 'used' : result.won ? 'won' : 'miss');
   };
   const startPrecision = async () => {
     if (precisionGate.current) return;
@@ -192,7 +241,7 @@ function GamesContent({ game }) {
       setPrecisionSession(data.sessionId); setPrecisionTarget(data.target); precisionCycleRef.current = data.cycleMs;
       precisionLifetimeRef.current = Math.max(0, data.expiresAt - data.serverTime);
       startRef.current = performance.now(); precisionElapsedRef.current = 0; moveMarker(0); setRunning(true);
-    } catch (error) { setPrecisionMessage(precisionError(error)); }
+    } catch (error) { setPrecisionMessage(error); }
     finally { precisionGate.current = false; setPrecisionBusy(false); }
   };
   const stopPrecision = async () => {
@@ -202,7 +251,7 @@ function GamesContent({ game }) {
     setPrecisionBusy(true);
     setRunning(false);
     const hit = Math.abs(precisionPosition.current - precisionTarget) <= 1.75;
-    setPrecisionMessage(hit ? c.hit : c.checking);
+    setPrecisionMessage(hit ? 'hit' : 'checking');
     const elapsedMs = precisionElapsedRef.current;
     try {
       acceptPrecision(await api(`/rewards/precision/${precisionSession}/stop`, { method: 'POST', body: JSON.stringify({ elapsedMs }) }));
@@ -213,7 +262,7 @@ function GamesContent({ game }) {
           if (restored.result) { acceptPrecision(restored); return; }
         } catch { /* The original error explains why the result could not be confirmed. */ }
       }
-      setPrecisionMessage(precisionError(error));
+      setPrecisionMessage(error);
     } finally { precisionGate.current = false; setPrecisionBusy(false); }
   };
   const answerQuiz = async (answer) => {
@@ -224,7 +273,7 @@ function GamesContent({ game }) {
       receiveQuiz(await api('/rewards/quiz/answer', { method: 'POST', body: JSON.stringify({ sessionId: challenge.sessionId, revision: challenge.revision, questionId: question.id, answer, language }) }));
     } catch (error) {
       try { receiveQuiz(await api(`/rewards/quiz?language=${language}&region=${region}`)); }
-      catch { setQuizError(error.message); }
+      catch { setQuizError(error); }
     } finally { quizAnswerGate.current = false; setQuizBusy(false); }
   };
   const playCell = async (index) => {
@@ -242,15 +291,15 @@ function GamesContent({ game }) {
       // A lost response may still have committed the move. Read the server board before retrying.
       if (session) {
         try { receiveGame(await api(`/rewards/tictactoe/${session.id}`)); }
-        catch { setBoard(board); setGameMessage(error.message); }
-      } else setGameMessage(error.message);
+        catch { setBoard(board); setGameMessage(error); }
+      } else setGameMessage(error);
     } finally { tttGate.current = false; setTttBusy(false); }
   };
   const reset = async () => {
     if (tttGate.current) return;
     tttGate.current = true; setTttBusy(true);
     try { receiveGame(await api('/rewards/tictactoe/start', { method: 'POST', body: JSON.stringify({ region }) })); }
-    catch (error) { setGameMessage(error.message); }
+    catch (error) { setGameMessage(error); }
     finally { tttGate.current = false; setTttBusy(false); }
   };
 
@@ -271,13 +320,13 @@ function GamesContent({ game }) {
           <div className="game-number">01</div><h2>{c.precision}</h2><p>{c.precisionText}</p>
           <div className="precision-track"><span className="precision-zone" style={{ left: `${precisionTarget - 1.75}%` }} /><i ref={precisionMarker} /></div>
           <button className="primary-button" type="button" disabled={precisionBusy} aria-busy={precisionBusy} onClick={running ? stopPrecision : startPrecision}>{precisionBusy ? c.checking : running ? c.stop : c.start}</button>
-          {precisionMessage && <p className="game-status" role="status">{precisionMessage}</p>}
-          <Reward result={spinReward} copy={() => flash(c.copied)} hint={c.copyHint} c={c} />
+          {precisionMessage && <p className="game-status" role="status">{gameStatus(precisionMessage, c, game)}</p>}
+          <Reward result={spinReward} c={c} />
         </section>}
         {game === 'quiz' && <section className="game-panel game-panel--quiz">
           <div className="game-number">02</div><h2>{c.quiz}</h2><p>{c.quizText}</p>
           {quizLoading && <div className="game-loading-state"><span className="assistant-typing"><i /><i /><i /></span><p>{c.loading}</p></div>}
-          {!quizLoading && quizError && <div className="game-error-state"><p>{quizError}</p><button className="quiet-button" type="button" onClick={() => { setQuizLoading(true); setQuizError(''); setQuizReload((value) => value + 1); }}>{c.retry}</button></div>}
+          {!quizLoading && quizError && <div className="game-error-state"><p role="alert">{gameStatus(quizError, c, game)}</p><button className="quiet-button" type="button" onClick={() => { setQuizLoading(true); setQuizError(''); setQuizReload((value) => value + 1); }}>{c.retry}</button></div>}
           {currentQuestion && !quizResult && !quizError && <div className="quiz">
             <p className="sales-note">{language === 'uk' ? 'Нагорода для ринку' : language === 'en' ? 'Reward market' : 'Rynek nagrody'}: {challenge.region?.toUpperCase()}</p>
             <div className="quiz-progress"><span>{c.question} {quizIndex + 1} {c.of} {challenge.total}</span><i><b style={{ width: `${((quizIndex + 1) / challenge.total) * 100}%` }} /></i></div>
@@ -291,16 +340,16 @@ function GamesContent({ game }) {
             const label = (value) => question.options.find((option) => option.value === value)?.label || value;
             return <li key={item.questionId}><b>{question.prompt}</b><p>{c.yourAnswer}: {label(item.selectedValue)} {item.selectedValue === item.correctValue ? '✓' : ''}</p>{item.selectedValue !== item.correctValue && <p>{c.correctAnswer}: {label(item.correctValue)}</p>}</li>;
           })}</ol></details>}
-          <Reward result={quizResult} copy={() => flash(c.copied)} hint={c.copyHint} c={c} />
+          <Reward result={quizResult} c={c} />
         </section>}
         {game === 'tictactoe' && <section className="game-panel game-panel--ttt">
           <div className="game-number">03</div><h2>{c.ttt}</h2><p>{c.tttText}</p>
-          <div className="ttt-meta"><span>{c.difficulty}</span><b>{botTurn ? c.botTurn : c.yourTurn}</b></div>
+          <div className="ttt-meta"><span>{c.difficulty}</span><b>{gameState.winner ? c.boardFinished : botTurn ? c.botTurn : c.yourTurn}</b></div>
           <div className="ttt-board">
-            {board.map((cell, index) => <button className={`${cell ? `is-${cell.toLowerCase()}` : ''} ${gameState.line.includes(index) ? 'is-winning' : ''}`} disabled={Boolean(cell) || Boolean(gameState.winner) || botTurn} type="button" key={index} onClick={() => playCell(index)} aria-label={`cell ${index + 1}`}>{cell}</button>)}
+            {board.map((cell, index) => <button className={`${cell ? `is-${cell.toLowerCase()}` : ''} ${gameState.line.includes(index) ? 'is-winning' : ''}`} disabled={Boolean(cell) || Boolean(gameState.winner) || botTurn} type="button" key={index} onClick={() => playCell(index)} aria-label={`${c.cell} ${index + 1}: ${cell || c.emptyCell}`}>{cell}</button>)}
           </div>
-          <div className="ttt-actions"><button className="quiet-button" type="button" disabled={tttBusy} onClick={reset}>{c.reset}</button><span role="status">{gameMessage}</span></div>
-          <Reward result={tttReward} copy={() => flash(c.copied)} hint={c.copyHint} c={c} />
+          <div className="ttt-actions"><button className="quiet-button" type="button" disabled={tttBusy} onClick={reset}>{c.reset}</button><span role="status">{gameStatus(gameMessage, c, game)}</span></div>
+          <Reward result={tttReward} c={c} />
         </section>}
       </div>
       <RewardRules />

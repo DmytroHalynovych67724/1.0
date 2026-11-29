@@ -6,8 +6,8 @@ const copy = {
   pl: {
     label: 'NaShary Play',
     title: 'Wybierz swoją próbę',
-    lead: 'Każda gra ma osobną arenę i jedną nagradzaną próbę dziennie.',
-    precision: ['Refleks', 'Zatrzymaj wskaźnik w wąskiej strefie.'],
+    lead: 'W każdej grze można zdobyć jedną nagrodę dziennie. W quizie masz jedną próbę.',
+    precision: ['Strefa precyzji', 'Zatrzymaj wskaźnik w wąskiej strefie.'],
     quiz: ['Tech quiz', 'Osiem pytań z technologii — potrzebujesz 7 dobrych odpowiedzi.'],
     ttt: ['Kółko i krzyżyk', 'Wygraj ze sprytnym botem.'],
     enter: 'Wejdź do gry',
@@ -15,8 +15,8 @@ const copy = {
   uk: {
     label: 'NaShary Play',
     title: 'Обери своє випробування',
-    lead: 'Кожна гра має окрему арену й одну нагороджувану спробу на день.',
-    precision: ['Реакція', 'Зупини вказівник у вузькій зоні.'],
+    lead: 'У кожній грі можна отримати одну нагороду на день. У квізі є одна спроба.',
+    precision: ['Зона точності', 'Зупини вказівник у вузькій зоні.'],
     quiz: ['Техноквіз', 'Вісім запитань про технології — потрібно 7 правильних відповідей.'],
     ttt: ['Хрестики-нулики', 'Переможи кмітливого бота.'],
     enter: 'Відкрити гру',
@@ -24,8 +24,8 @@ const copy = {
   en: {
     label: 'NaShary Play',
     title: 'Choose your challenge',
-    lead: 'Each game has its own arena and one rewarded attempt per day.',
-    precision: ['Reflex', 'Stop the pointer inside a narrow zone.'],
+    lead: 'You can earn one reward per game each day. The quiz allows one attempt.',
+    precision: ['Precision zone', 'Stop the pointer inside a narrow zone.'],
     quiz: ['Tech quiz', 'Eight technology questions — you need 7 correct answers.'],
     ttt: ['Tic-tac-toe', 'Beat a clever bot.'],
     enter: 'Open game',
@@ -73,7 +73,7 @@ export default function GamesHub() {
       <div className="game-choice-grid">
         {games.map(([slug, item, art]) => (
           <Link className={`game-choice game-choice--${slug}`} to={`/games/${slug}`} key={slug}>
-            <div className="game-choice__art">{art}</div>
+            <div className="game-choice__art" aria-hidden="true">{art}</div>
             <div>
               <h2>{item[0]}</h2>
               <p>{item[1]}</p>
