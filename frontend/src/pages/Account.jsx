@@ -13,6 +13,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api, imageUrl } from '../api';
 import { deliveryNames, localized, paymentNames } from '../checkoutOptions';
 import { useStore } from '../store';
+import { languages } from '../i18n';
 import MarketplaceCenter from '../components/MarketplaceCenter';
 import AccountSettings from '../components/AccountSettings';
 import StaffPanel from '../components/StaffPanel';
@@ -562,7 +563,7 @@ function Messages({ conversations, c, user, formatPrice, preferred, language, on
   const activeConversation = conversations.find((item) => item.id === activeId) || thread?.conversation;
   const otherName = activeConversation?.buyerId === user.id ? activeConversation?.sellerName : activeConversation?.buyerName;
   const otherAvatar = activeConversation?.buyerId === user.id ? activeConversation?.sellerAvatar : activeConversation?.buyerAvatar;
-  const locale = language === 'uk' ? 'uk-UA' : language === 'en' ? 'en-GB' : 'pl-PL';
+  const locale = languages[language].locale;
   const ui = {
     online: language === 'uk' ? 'Активний діалог' : language === 'en' ? 'Active conversation' : 'Aktywna rozmowa',
     empty: language === 'uk' ? 'Напишіть перше повідомлення про цей товар.' : language === 'en' ? 'Send the first message about this listing.' : 'Napisz pierwszą wiadomość o tym ogłoszeniu.',
@@ -669,7 +670,7 @@ function Messages({ conversations, c, user, formatPrice, preferred, language, on
         <form className="message-form" onSubmit={send}>
           <button className="message-tool" type="button" onClick={() => setOfferOpen((value) => !value)} aria-label={ui.offer} title={ui.offer}>€</button>
           <textarea rows="1" placeholder={c.messagePlaceholder} value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-          <button className="message-emoji" type="button" onClick={() => setMessage((value) => `${value}🙂`)} aria-label="Emoji">☺</button>
+          <button className="message-emoji" type="button" onClick={() => setMessage((value) => `${value}🙂`)} aria-label={language === 'pl' ? 'Wstaw emoji' : language === 'uk' ? 'Додати емодзі' : 'Insert emoji'}>☺</button>
           <button className="message-send" type="submit" disabled={!message.trim()} aria-label={c.send}>↑</button>
         </form>
       </section>
@@ -861,7 +862,6 @@ export default function Account() {
         <section className="account-section">
           <div className="section-title">
             <div>
-              <span className="eyebrow">History</span>
               <h2>{salesCopy[language].purchases}</h2>
             </div>
           </div>
@@ -899,14 +899,14 @@ export default function Account() {
                     <em>{localized(paymentStatusLabels, order.checkout.paymentStatus, language)}</em>
                   </div>}
                   {(order.discount > 0 || order.shipping > 0 || order.rewardGift) && <dl className="order-benefits">
-                    {order.discount > 0 && <div><dt>Promo</dt><dd>−{formatPrice(order.discount, order.currency)}</dd></div>}
+                    {order.discount > 0 && <div><dt>{t('discount')}</dt><dd>−{formatPrice(order.discount, order.currency)}</dd></div>}
                     {order.shipping > 0 && <div><dt>{language === 'uk' ? 'Доставка' : language === 'en' ? 'Delivery' : 'Dostawa'}</dt><dd>{order.shippingDiscount > 0 ? <><s>{formatPrice(order.shipping, order.currency)}</s> {formatPrice(Math.max(0, order.shipping - order.shippingDiscount), order.currency)}</> : formatPrice(order.shipping, order.currency)}</dd></div>}
                     {order.rewardGift && <div className="is-gift"><dt>{language === 'uk' ? 'Подарунок' : language === 'en' ? 'Gift' : 'Prezent'}</dt><dd>{orderGiftLabels[language]?.[order.rewardGift] || order.rewardGift}</dd></div>}
                   </dl>}
                   {order.promoCode && <p className="sales-note">{language === 'uk' ? 'Промокод' : language === 'en' ? 'Promo code' : 'Kod rabatowy'}: <b>{order.promoCode}</b>{order.promoReleasedAt && <span> · {language === 'uk' ? 'Використання скасовано разом з усім замовленням. Код можна застосувати знову за початковими умовами, якщо строк дії не минув. Це не повернення коштів.' : language === 'en' ? 'Redemption released after full cancellation. The code can be used again under its original terms if it has not expired. This is not a payment refund.' : 'Użycie cofnięto po anulowaniu całego zamówienia. Kod można wykorzystać ponownie na pierwotnych warunkach, jeśli nie wygasł. To nie jest zwrot płatności.'}</span>}</p>}
                   {order.fulfillments?.map(fulfillment=><div className="buyer-fulfillment" key={fulfillment.sellerId}><div className="buyer-fulfillment-info"><b>{order.items.find(item=>item.sellerId===fulfillment.sellerId)?.seller || 'NaShary'} · {salesCopy[language].status[fulfillment.status]}</b>{order.checkout?.deliveryMethod !== 'pickup' && <ShipmentSummary shipment={fulfillment.shipment} language={language}/>}<FulfillmentHistory history={fulfillment.history} language={language}/></div>{fulfillment.status==='delivered' && <button className="quiet-button" type="button" disabled={!!receiptBusy} onClick={()=>confirmReceipt(order.id,fulfillment.sellerId)}>{salesCopy[language].receipt}</button>}</div>)}
                   <footer>
-                    <small>{new Date(order.createdAt).toLocaleDateString()}</small>
+                    <small>{new Date(order.createdAt).toLocaleDateString(languages[language].locale)}</small>
                     <div><small>{language==='uk'?'Сума під час оформлення':language==='pl'?'Kwota przy zamówieniu':'Total at checkout'}</small><strong>{formatPrice(order.total, order.currency)}</strong></div>
                   </footer>
                 </article>
@@ -919,7 +919,6 @@ export default function Account() {
         <section className="account-section account-section--messages">
           <div className="section-title">
             <div>
-              <span className="eyebrow">Chat & offers</span>
               <h2>{c.messages}</h2>
             </div>
           </div>

@@ -85,6 +85,27 @@ export const paymentDescriptions = {
   cash_on_pickup: { pl: 'Zapłacisz sprzedawcy po sprawdzeniu sprzętu.', uk: 'Оплата продавцю після перевірки техніки.', en: 'Pay the seller after inspecting the device.' },
 };
 
+const checkoutErrorCopy = {
+  PRODUCT_UNAVAILABLE: { pl: "Co najmniej jedna oferta jest niedostępna. Sprawdź koszyk.", uk: "Щонайменше одне оголошення недоступне. Перевір кошик.", en: "At least one listing is unavailable. Check your cart." },
+  INSUFFICIENT_STOCK: { pl: "Brakuje sztuk co najmniej jednego produktu. Sprawdź ilości w koszyku.", uk: "Щонайменше одного товару бракує в наявності. Перевір кількість у кошику.", en: "There is not enough stock for at least one item. Check the quantities in your cart." },
+  OWN_PRODUCT_PURCHASE: { pl: "Nie możesz kupić własnej oferty.", uk: "Ти не можеш купити власний товар.", en: "You cannot buy your own listing." },
+  MIXED_REGIONS: { pl: "W jednym zamówieniu mogą być tylko produkty z tego samego regionu.", uk: "В одному замовленні можуть бути лише товари з одного регіону.", en: "An order can contain items from only one region." },
+  ORDER_TOTAL_TOO_LARGE: { pl: "Wartość zamówienia jest zbyt wysoka. Zmniejsz liczbę produktów.", uk: "Сума замовлення завелика. Зменш кількість товарів.", en: "The order total is too high. Reduce the number of items." },
+  DELIVERY_OPTION_UNAVAILABLE: { pl: "Wybrany sposób dostawy jest niedostępny dla tego koszyka.", uk: "Вибраний спосіб отримання недоступний для цього кошика.", en: "The selected delivery option is unavailable for this cart." },
+  PICKUP_REQUIRES_ONE_SELLER: { pl: "Odbiór osobisty jest możliwy dla zamówień u jednego sprzedawcy.", uk: "Самовивіз доступний для замовлень в одного продавця.", en: "Personal collection is available for orders from a single seller." },
+  DELIVERY_POINT_REQUIRED: { pl: "Wybierz punkt odbioru lub automat paczkowy.", uk: "Вибери пункт видачі або поштомат.", en: "Choose a pickup point or parcel locker." },
+  DELIVERY_ADDRESS_REQUIRED: { pl: "Uzupełnij adres dostawy kurierskiej.", uk: "Заповни адресу для кур’єрської доставки.", en: "Enter the full address for courier delivery." },
+  PAYMENT_METHOD_UNAVAILABLE: { pl: "Wybierz sposób płatności dostępny dla tej dostawy.", uk: "Вибери спосіб оплати, доступний для цього способу отримання.", en: "Choose a payment method available for this delivery option." },
+  INVALID_PROMO_CODE: { pl: "Kod jest nieprawidłowy lub niedostępny dla tego zamówienia.", uk: "Код недійсний або недоступний для цього замовлення.", en: "The code is invalid or unavailable for this order." },
+  PROMO_NOT_APPLICABLE: { pl: "Ten kod nie obejmuje produktów lub dostawy w tym zamówieniu.", uk: "Код не поширюється на товари або доставку в цьому замовленні.", en: "This code does not cover the items or delivery in this order." },
+};
+
+export function checkoutErrorMessage(error, language, fieldLabels, validation) {
+  const field = error.details?.[0]?.field;
+  if (field && Object.hasOwn(fieldLabels, field)) return `${validation} ${fieldLabels[field]}`;
+  return checkoutErrorCopy[error.code]?.[language] || error.message;
+}
+
 export function localized(dictionary, key, language) {
   return dictionary[key]?.[language] || dictionary[key]?.pl || key;
 }

@@ -88,7 +88,7 @@ export default function Header() {
         <button
           className="icon-button mobile-only"
           type="button"
-          aria-label="Menu"
+          aria-label={t('menu')}
           aria-expanded={menuOpen}
           onClick={() => {
             setLocaleOpen(false);
@@ -107,7 +107,7 @@ export default function Header() {
           <button
             className="icon-button theme-toggle"
             type="button"
-            aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            aria-label={t(theme === 'dark' ? 'lightMode' : 'darkMode')}
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
@@ -116,7 +116,7 @@ export default function Header() {
             <button
               className="icon-button"
               type="button"
-              aria-label="Language and region"
+              aria-label={t('languageAndRegion')}
               aria-expanded={localeOpen}
               onClick={() => {
                 setMenuOpen(false);

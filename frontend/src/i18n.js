@@ -6,6 +6,10 @@ export const languages = {
 
 const copy = {
   pl: {
+    menu: 'Menu',
+    languageAndRegion: 'Język i region',
+    lightMode: 'Włącz jasny motyw',
+    darkMode: 'Włącz ciemny motyw',
     home: 'Start',
     catalog: 'Katalog',
     games: 'Strefa gier',
@@ -67,6 +71,10 @@ const copy = {
     addListing: 'Dodaj ogłoszenie',
   },
   uk: {
+    menu: 'Меню',
+    languageAndRegion: 'Мова та регіон',
+    lightMode: 'Увімкнути світлу тему',
+    darkMode: 'Увімкнути темну тему',
     home: 'Вступ',
     catalog: 'Каталог',
     games: 'Мініігри',
@@ -128,6 +136,10 @@ const copy = {
     addListing: 'Додати оголошення',
   },
   en: {
+    menu: 'Menu',
+    languageAndRegion: 'Language and region',
+    lightMode: 'Switch to light theme',
+    darkMode: 'Switch to dark theme',
     home: 'Intro',
     catalog: 'Catalog',
     games: 'Mini games',

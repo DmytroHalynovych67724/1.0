@@ -309,7 +309,6 @@ function ProductDetails({ id }) {
           <p>{product.description}</p>
         </section>}
         <section id="listing-specs">
-          <span className="section-label">Info</span>
           <h2>{c.details}</h2>
           <dl>
             <div>
@@ -345,7 +344,7 @@ function ProductDetails({ id }) {
 
       <section className="shell model-reviews-section seller-reviews-section" id="listing-reviews">
         <header>
-          <div><span className="section-label">Trust</span><h2>{c.reviews}</h2><p>{c.reviewHint}</p></div>
+          <div><h2>{c.reviews}</h2><p>{c.reviewHint}</p></div>
           <strong>{sellerReviews.rating ? `${Number(sellerReviews.rating).toFixed(1)} ★` : '—'}</strong>
         </header>
         <div className="model-reviews-grid">
@@ -354,7 +353,7 @@ function ProductDetails({ id }) {
           {reviewEligibility?.eligible ? <form onSubmit={submitReview}><label>{c.addReview}<select value={rating} onChange={(event) => setRating(Number(event.target.value))}>{[5,4,3,2,1].map((value) => <option key={value} value={value}>{value} ★</option>)}</select></label><textarea required maxLength="500" value={comment} onChange={(event) => setComment(event.target.value)} /><button className="primary-button" type="submit">{c.addReview}</button></form> : <div className="seller-review-locked"><span>{reviewEligibility?.reason === 'already_reviewed' ? '✓' : 'i'}</span><p>{reviewEligibility?.reason === 'already_reviewed' ? c.alreadyReviewed : reviewEligibility?.reason === 'own_listing' ? c.ownListing : c.purchaseRequired}</p></div>}
         </div>
       </section>
-      <section className="shell product-faq"><span className="section-label">FAQ</span><h2>{c.faq}</h2><details><summary>{language === 'pl' ? 'Jak bezpiecznie sprawdzić urządzenie?' : language === 'uk' ? 'Як безпечно перевірити пристрій?' : 'How to inspect the device safely?'}</summary><p>{language === 'pl' ? 'Sprawdź numer seryjny, baterię, ekran i aparaty. Uzgodnij płatność ze sprzedawcą: zapis zamówienia nie zapewnia ochrony płatności.' : language === 'uk' ? 'Перевірте серійний номер, батарею, екран і камери. Погодьте спосіб оплати з продавцем: запис замовлення не є захищеною оплатою.' : 'Check the serial number, battery, display and cameras. Agree payment with the seller: an order record does not provide payment protection.'}</p></details><details><summary>{language === 'pl' ? 'Co daje weryfikacja?' : language === 'uk' ? 'Що дає верифікація?' : 'What does verification mean?'}</summary><p>{language === 'pl' ? 'Potwierdza profil sprzedawcy, ale nadal warto zachować standardowe zasady bezpieczeństwa.' : language === 'uk' ? 'Вона підтверджує профіль продавця, але стандартних правил безпеки все одно слід дотримуватися.' : 'It confirms the seller profile, while normal safety rules still apply.'}</p></details></section>
+      <section className="shell product-faq"><h2>{c.faq}</h2><details><summary>{language === 'pl' ? 'Jak bezpiecznie sprawdzić urządzenie?' : language === 'uk' ? 'Як безпечно перевірити пристрій?' : 'How to inspect the device safely?'}</summary><p>{language === 'pl' ? 'Sprawdź numer seryjny, baterię, ekran i aparaty. Uzgodnij płatność ze sprzedawcą: zapis zamówienia nie zapewnia ochrony płatności.' : language === 'uk' ? 'Перевірте серійний номер, батарею, екран і камери. Погодьте спосіб оплати з продавцем: запис замовлення не є захищеною оплатою.' : 'Check the serial number, battery, display and cameras. Agree payment with the seller: an order record does not provide payment protection.'}</p></details><details><summary>{language === 'pl' ? 'Co daje weryfikacja?' : language === 'uk' ? 'Що дає верифікація?' : 'What does verification mean?'}</summary><p>{language === 'pl' ? 'Potwierdza profil sprzedawcy, ale nadal warto zachować standardowe zasady bezpieczeństwa.' : language === 'uk' ? 'Вона підтверджує профіль продавця, але стандартних правил безпеки все одно слід дотримуватися.' : 'It confirms the seller profile, while normal safety rules still apply.'}</p></details></section>
       {related.length > 0 && <section className="shell product-recommendations"><header><h2>{c.similar}</h2></header><div className="product-grid-react">{related.slice(0, 4).map((item) => <ProductCard key={item.id} product={item} />)}</div></section>}
       {recent.length > 0 && <section className="shell product-recommendations"><header><h2>{c.recent}</h2></header><div className="product-grid-react">{recent.map((item) => <ProductCard key={item.id} product={item} />)}</div></section>}
       {!own && <div className="shell report-listing"><button type="button" onClick={report}>⚑ {c.report}</button></div>}

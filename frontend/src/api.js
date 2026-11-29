@@ -1,9 +1,27 @@
 import { requestWithTimeout } from './requestTimeout.mjs';
 import { safeStorage } from './browserStorage.mjs';
 
+const apiErrorCopy = {
+  REQUEST_TIMEOUT: { pl: "Serwer nie odpowiedział na czas. Spróbuj ponownie.", uk: "Сервер не відповів вчасно. Спробуй ще раз.", en: "The server took too long to respond. Try again." },
+  NETWORK_ERROR: { pl: "Nie udało się połączyć z serwerem. Spróbuj ponownie.", uk: "Не вдалося з’єднатися із сервером. Спробуй ще раз.", en: "Could not connect to the server. Try again." },
+  INVALID_RESPONSE: { pl: "Serwer zwrócił nieprawidłową odpowiedź.", uk: "Сервер повернув некоректну відповідь.", en: "The server returned an invalid response." },
+  SERVER_UNAVAILABLE: { pl: "Serwer jest chwilowo niedostępny. Spróbuj później.", uk: "Сервер тимчасово недоступний. Спробуй пізніше.", en: "The server is temporarily unavailable. Try again later." },
+  REQUEST_FAILED: { pl: "Nie udało się wykonać operacji.", uk: "Не вдалося виконати дію.", en: "The request could not be completed." },
+  STATIC_DEMO_ONLY: { pl: "Ta funkcja wymaga uruchomionego serwera NaShary.", uk: "Для цієї дії потрібне з’єднання із сервером NaShary.", en: "This action requires a connection to the NaShary server." },
+  DEMO_CATALOG_UNAVAILABLE: { pl: "Nie udało się wczytać katalogu demonstracyjnego.", uk: "Не вдалося завантажити демонстраційний каталог.", en: "Could not load the demo catalog." },
+  MODEL_NOT_FOUND: { pl: "Nie znaleziono modelu.", uk: "Модель не знайдено.", en: "Model not found." },
+  PRODUCT_NOT_FOUND: { pl: "Nie znaleziono produktu.", uk: "Товар не знайдено.", en: "Product not found." },
+};
+
+function apiErrorMessage(code) {
+  const language = safeStorage.getItem('nashary-language');
+  const copy = apiErrorCopy[code];
+  return copy?.[language] || copy?.pl;
+}
+
 export class ApiError extends Error {
   constructor(message, status, code, details = []) {
-    super(message);
+    super(apiErrorMessage(code) || message);
     this.status = status;
     this.code = code;
     this.details = details;
@@ -29,7 +47,7 @@ let demoCatalogPromise;
 async function loadDemoCatalog() {
   if (!demoCatalogPromise) {
     demoCatalogPromise = fetch(appUrl('demo-products.json')).then(async (response) => {
-      if (!response.ok) throw new ApiError('Nie udało się wczytać katalogu demonstracyjnego.', 503, 'DEMO_CATALOG_UNAVAILABLE');
+      if (!response.ok) throw new ApiError(undefined, 503, 'DEMO_CATALOG_UNAVAILABLE');
       return response.json();
     });
   }
@@ -187,7 +205,7 @@ async function staticDemoApi(path, options) {
   }
   if (method !== 'GET') {
     throw new ApiError(
-      'Ta funkcja wymaga uruchomionego serwera NaShary.',
+      undefined,
       503,
       'STATIC_DEMO_ONLY'
     );
@@ -207,7 +225,7 @@ async function staticDemoApi(path, options) {
     const offers = filterDemoProducts(catalog, params).filter(
       (item) => item.brand === params.get('brand') && item.model === params.get('model')
     );
-    if (!offers.length) throw new ApiError('Nie znaleziono modelu.', 404, 'MODEL_NOT_FOUND');
+    if (!offers.length) throw new ApiError(undefined, 404, 'MODEL_NOT_FOUND');
     return modelSummary(offers);
   }
   if (/^\/products\/[^/]+\/related$/.test(pathname)) {
@@ -221,13 +239,13 @@ async function staticDemoApi(path, options) {
   if (/^\/products\/[^/]+$/.test(pathname)) {
     const id = decodeURIComponent(pathname.split('/')[2]);
     const product = catalog.find((item) => item.id === id);
-    if (!product) throw new ApiError('Nie znaleziono produktu.', 404, 'PRODUCT_NOT_FOUND');
+    if (!product) throw new ApiError(undefined, 404, 'PRODUCT_NOT_FOUND');
     return product;
   }
   if (pathname === '/marketplace/questions') return [];
   if (pathname === '/health') return { status: 'demo', service: 'nashary-pages' };
   throw new ApiError(
-    'Ta funkcja wymaga uruchomionego serwera NaShary.',
+    undefined,
     503,
     'STATIC_DEMO_ONLY'
   );
@@ -247,9 +265,9 @@ export async function api(path, options = {}) {
     ({ response, payload } = await requestWithTimeout(`${apiBase}${path}`, { ...fetchOptions, headers }, limit));
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError(error.code === 'REQUEST_TIMEOUT' ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.' : 'Brak połączenia z serwerem. Spróbuj ponownie.', 0, error.code === 'REQUEST_TIMEOUT' ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR');
+    throw new ApiError(undefined, 0, error.code === 'REQUEST_TIMEOUT' ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR');
   }
-  if (response.ok && response.status !== 204 && payload === null) throw new ApiError('Nieprawidłowa odpowiedź serwera.', response.status, 'INVALID_RESPONSE');
+  if (response.ok && response.status !== 204 && payload === null) throw new ApiError(undefined, response.status, 'INVALID_RESPONSE');
   if (!response.ok) {
     if (response.status === 401 && token) {
       safeStorage.removeItem('nashary-token');
@@ -259,7 +277,7 @@ export async function api(path, options = {}) {
     throw new ApiError(
       (typeof payload?.error === 'string' ? payload.error : payload?.error?.message) ||
         payload?.message ||
-        'Nie udało się wykonać operacji.',
+        apiErrorMessage('REQUEST_FAILED'),
       response.status,
       payload?.code || payload?.error?.code || (response.status >= 500 ? 'SERVER_UNAVAILABLE' : undefined),
       payload?.details || payload?.error?.details

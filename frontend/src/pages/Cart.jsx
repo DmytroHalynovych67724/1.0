@@ -12,6 +12,7 @@ import checkoutDeliveryIcon from '../../assets/carriers/checkout-delivery.png';
 import blikLogo from '../../assets/payments/blik.png';
 import googlePayLogo from '../../assets/payments/google-pay.png';
 import {
+  checkoutErrorMessage,
   deliveryDescriptions,
   deliveryNames,
   fulfillmentFallback,
@@ -190,7 +191,6 @@ export default function Cart() {
       navigate('/account?tab=orders');
     } catch (error) {
       if (error.code === 'PRODUCT_NOT_IN_STOCK') { flash((supplyCopy[language] || supplyCopy.pl).changed); return; }
-      const invalidField = error.details?.[0]?.field;
       const fieldLabels = {
         customerName: c.name,
         phone: c.phone,
@@ -201,7 +201,7 @@ export default function Cart() {
         country: c.country,
         deliveryPoint: c.point,
       };
-      flash(invalidField ? `${c.validation} ${fieldLabels[invalidField] || invalidField}` : error.message);
+      flash(checkoutErrorMessage(error, language, fieldLabels, c.validation));
     } finally {
       submitting.current = false;
       setBusy(false);
