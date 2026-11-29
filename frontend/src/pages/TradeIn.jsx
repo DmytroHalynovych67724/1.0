@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
@@ -15,6 +15,24 @@ const marketCopy = {
   uk: ['Накопичувач (необов’язково)', 'Медіана цін оголошень', 'Замало даних для оцінки', 'Потрібні щонайменше дві активні пропозиції тієї самої моделі й стану в цьому регіоні.', 'Оголошення для орієнтиру', 'Інший або невказаний стан', 'Це ціни в оголошеннях. Фактична ціна продажу й сума викупу можуть відрізнятися.', 'Порівняй ціни на ту саму модель. За бажанням уточни обсяг накопичувача.', 'Діапазон цін оголошень'],
   en: ['Storage (optional)', 'Median asking price', 'Too few comparable listings', 'At least two active offers for the same model and condition are needed in this market.', 'Reference listings', 'Different or unknown condition', 'These are asking prices. Actual sale and buyback prices may differ.', 'Compare prices for the same model. Specify storage to narrow the results.', 'Asking price range'],
 };
+const errors = {
+  pl: {
+    storage: 'Podaj pojemność pamięci, np. 256 GB lub 1 TB.',
+    model: 'Sprawdź pojemność podaną w nazwie modelu, np. 256 GB.',
+    invalid: 'Sprawdź markę, model i stan urządzenia.',
+  },
+  uk: {
+    storage: 'Вкажи обсяг пам’яті, наприклад 256 ГБ або 1 ТБ.',
+    model: 'Перевір обсяг пам’яті в назві моделі, наприклад 256 ГБ.',
+    invalid: 'Перевір бренд, модель і стан пристрою.',
+  },
+  en: {
+    storage: 'Enter a storage capacity such as 256 GB or 1 TB.',
+    model: 'Check the storage capacity in the model name, for example 256 GB.',
+    invalid: 'Check the device brand, model and condition.',
+  },
+};
+
 const categories = [['Smartfony', '▯'], ['Laptopy', '⌨'], ['Tablety', '▭'], ['Gaming', '◇'], ['Audio', '◉']];
 
 export default function TradeIn() {
@@ -25,22 +43,36 @@ export default function TradeIn() {
   const [form, setForm] = useState({ category: 'Smartfony', brand: '', model: '', condition: 'good', storage: '' });
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const [failure, setFailure] = useState(null);
+  const currentFailure = failure?.region === region ? failure : null;
+  const errorCopy = errors[language] || errors.pl;
+  const error = errorCopy[currentFailure?.field] || currentFailure?.message;
   useEffect(() => { document.title = `${c.title} — NaShary`; }, [c.title]);
   if (!user) return <Navigate to="/auth" state={{ from: '/trade-in' }} replace />;
   const currentResult = result?.region === region ? result : null;
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
     setResult(null);
-    setError('');
+    setFailure(null);
   };
   const submit = async (event) => {
     event.preventDefault();
-    if (busy) return;
-    setBusy(true); setError(''); setResult(null);
-    try { setResult(await api('/marketplace/trade-in', { method: 'POST', body: JSON.stringify({ ...form, region }) })); }
-    catch (requestError) { setError(requestError.message); }
-    finally { setBusy(false); }
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setFailure(null);
+    setResult(null);
+    try {
+      setResult(await api('/marketplace/trade-in', { method: 'POST', body: JSON.stringify({ ...form, region }) }));
+    } catch (requestError) {
+      const detail = requestError.details?.[0]?.field;
+      const field = requestError.code === 'VALIDATION_ERROR' ? (detail === 'storage' || detail === 'model' ? detail : 'invalid') : null;
+      setFailure({ field, region, message: requestError.message });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
   };
   return (
     <div className="shell trade-in-page">
@@ -59,8 +91,8 @@ export default function TradeIn() {
               </div>
               <div className="trade-device-fields">
                 <label><span>{c.brand}</span><input required maxLength={60} placeholder={c.brandHint} value={form.brand} onChange={(event) => update('brand', event.target.value)} /></label>
-                <label><span>{c.model}</span><input required maxLength={100} value={form.model} onChange={(event) => update('model', event.target.value)} /></label>
-                <label className="trade-storage"><span>{storageLabel}</span><input maxLength={16} placeholder="256 GB" value={form.storage} onChange={(event) => update('storage', event.target.value)} /></label>
+                <label><span>{c.model}</span><input required maxLength={100} aria-invalid={currentFailure?.field === 'model'} aria-describedby={currentFailure?.field === 'model' ? 'trade-error' : undefined} value={form.model} onChange={(event) => update('model', event.target.value)} /></label>
+                <label className="trade-storage"><span>{storageLabel}</span><input maxLength={16} aria-invalid={currentFailure?.field === 'storage'} aria-describedby={currentFailure?.field === 'storage' ? 'trade-error' : undefined} placeholder="256 GB" value={form.storage} onChange={(event) => update('storage', event.target.value)} /></label>
               </div>
             </section>
             <section className="trade-step">
@@ -74,7 +106,7 @@ export default function TradeIn() {
                 ))}
               </div>
             </section>
-            {error && <p className="trade-error" role="alert">{error}</p>}
+            {error && <p id="trade-error" className="trade-error" role="alert">{error}</p>}
             <button className="primary-button trade-submit" type="submit">{busy ? c.calculating : c.submit}</button>
           </fieldset>
         </form>

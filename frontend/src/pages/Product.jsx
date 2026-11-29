@@ -145,9 +145,16 @@ function ProductDetails({ id }) {
   };
   const report = async () => {
     if (!user) return navigate('/auth', { state: { from: `/product/${id}` } });
-    const details = window.prompt(c.report) || '';
+    const details = window.prompt(c.report)?.trim();
     if (!details) return;
-    await api('/marketplace/reports', { method: 'POST', body: JSON.stringify({ productId: id, reason: 'listing', details }) }); flash(c.reported);
+    try {
+      await api('/marketplace/reports', { method: 'POST', body: JSON.stringify({ productId: id, reason: 'listing', details }) });
+      flash(c.reported);
+    } catch (error) {
+      flash(error.code === 'VALIDATION_ERROR'
+        ? { pl: 'Nie udało się wysłać zgłoszenia. Sprawdź jego treść.', uk: 'Не вдалося надіслати скаргу. Перевір її текст.', en: 'Could not send the report. Check its details.' }[language]
+        : error.message);
+    }
   };
   const submitReview = async (event) => {
     event.preventDefault();

@@ -387,6 +387,15 @@ test('marketplace tools save searches, price watches, trade-ins, reviews and rep
   const valRequest = (body) => request('/api/marketplace/trade-in', {
     method: 'POST', token: buyer.token, body: { category: 'Smartfony', brand: 'Google', model: 'Market Test 25', storage: '256GB', condition: 'good', region: 'pl', ...body },
   });
+  for (const [payload, field] of [
+    [{ storage: '256' }, 'storage'],
+    [{ model: 'Market Test 25 0 GB', storage: '' }, 'model'],
+  ]) {
+    const invalid = await valRequest(payload);
+    assert.equal(invalid.response.status, 400);
+    assert.equal(invalid.body.code, 'VALIDATION_ERROR');
+    assert.equal(invalid.body.details[0].field, field);
+  }
   const absent = await valRequest({});
   assert.equal(absent.response.status, 200);
   assert.equal(absent.body.estimate, null);

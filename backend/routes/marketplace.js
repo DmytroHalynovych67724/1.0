@@ -282,8 +282,13 @@ router.post(
     )
       throw new AppError(400, 'VALIDATION_ERROR', 'Complete device data is required');
     const modelInput = splitModelStorage(model);
-    const storage = clean(req.body?.storage, 16) || modelInput.storage;
-    if (storage && storageKey(storage) === null) throw new AppError(400, 'VALIDATION_ERROR', 'Use a storage value such as 256 GB');
+    const explicitStorage = clean(req.body?.storage, 16);
+    const storage = explicitStorage || modelInput.storage;
+    if (storage && storageKey(storage) === null) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Use a storage value such as 256 GB', [
+        { field: explicitStorage ? 'storage' : 'model', message: 'Use a positive capacity in GB or TB' },
+      ]);
+    }
     const currency = currencyForRegion(region);
     const result = await marketEstimate({ category, brand, model: modelInput.model, storage, region, currency, condition });
     if (result.estimate === null) return res.json({ ...result, region, currency });
