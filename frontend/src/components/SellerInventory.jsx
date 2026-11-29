@@ -151,7 +151,6 @@ export default function SellerInventory({
     <section className="account-section seller-inventory" aria-busy={loading || !!removing}>
       <header className="section-title">
         <div>
-          <span className="eyebrow">NaShary Seller</span>
           <h2>{w.title}</h2>
         </div>
       </header>

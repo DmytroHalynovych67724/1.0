@@ -200,7 +200,31 @@ function FilterValues({ values, counts, selected, onSelect, more, less }) {
 }
 
 export default function Catalog({ favoritesOnly = false, section = 'new' }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { region, regions, setRegion, cart, language } = useStore();
+  const requestedRegion = params.get('region');
+  const restoreRegion = Boolean(requestedRegion && Object.hasOwn(regions, requestedRegion));
+  const reviewRegionChange = restoreRegion && requestedRegion !== region && cart.length > 0;
+  useEffect(() => {
+    if (!restoreRegion || reviewRegionChange) return;
+    if (requestedRegion !== region) setRegion(requestedRegion);
+    const next = new URLSearchParams(params);
+    next.delete('region');
+    setParams(next, { replace: true });
+  }, [params, region, requestedRegion, restoreRegion, reviewRegionChange, setParams, setRegion]);
+  if (reviewRegionChange) {
+    const [notice, open, back] = {
+      pl: ['To wyszukiwanie dotyczy innego rynku. Zmiana rynku opróżni koszyk.', 'Zmień rynek i otwórz wyszukiwanie', 'Wróć do zapisanych'],
+      uk: ['Цей пошук збережено для іншого регіону. Зміна регіону очистить кошик.', 'Змінити регіон і відкрити пошук', 'До збережених пошуків'],
+      en: ['This search belongs to another market. Changing markets will empty your cart.', 'Change market and open search', 'Back to saved searches'],
+    }[language];
+    return <section className="shell catalog-empty">
+      <p>{notice} {regions[requestedRegion].label[language]}</p>
+      <button className="primary-button" type="button" onClick={() => setRegion(requestedRegion)}>{open}</button>
+      <Link className="quiet-button" to="/account?tab=saved">{back}</Link>
+    </section>;
+  }
+  if (restoreRegion) return null;
   const redirect = !favoritesOnly && section === 'new' && legacySectionRedirect(params.toString());
   if (redirect) return <Navigate to={redirect} replace />;
   return <CatalogContent key={`${section}-${favoritesOnly}`} favoritesOnly={favoritesOnly} section={favoritesOnly ? null : section} />;
@@ -445,7 +469,11 @@ function CatalogContent({ favoritesOnly, section }) {
     try {
       await api('/marketplace/searches', { method: 'POST', body: JSON.stringify({ name: title, region, query: queryData }) });
       flash(c.savedSearch);
-    } catch (error) { flash(error.message); }
+    } catch (error) {
+      flash(error.code === 'VALIDATION_ERROR'
+        ? { pl: 'Sprawdź filtry przed zapisaniem wyszukiwania.', uk: 'Перевір фільтри перед збереженням пошуку.', en: 'Check your filters before saving this search.' }[language]
+        : error.message);
+    }
   };
 
   return (

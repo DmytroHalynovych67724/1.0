@@ -365,9 +365,16 @@ test('marketplace tools save searches, price watches, trade-ins, reviews and rep
     body: { name: 'Pixel deals', region: 'pl', query: { brand: 'Google', model: 'Pixel 9 Pro' } },
   });
   assert.equal(saved.response.status, 201);
+  const filtered = await request('/api/marketplace/searches', {
+    method: 'POST', token: buyer.token,
+    body: { name: 'Unavailable size', region: 'pl', query: { brand: 'Google', model: 'Pixel 9 Pro', storage: '999 GB', inStock: true, view: 'cards', limit: '2' } },
+  });
+  assert.equal(filtered.response.status, 201);
+  assert.deepEqual(filtered.body.query, { brand: 'Google', model: 'Pixel 9 Pro', storage: '999 GB', inStock: 'true' });
   const searches = await request('/api/marketplace/searches', { token: buyer.token });
   assert.equal(searches.response.status, 200);
-  assert.equal(searches.body[0].matches >= 1, true);
+  assert.ok(searches.body.find(item => item.id === saved.body.id).matches >= 1);
+  assert.equal(searches.body.find(item => item.id === filtered.body.id).matches, 0);
 
   const alert = await request('/api/marketplace/alerts', {
     method: 'POST', token: buyer.token,

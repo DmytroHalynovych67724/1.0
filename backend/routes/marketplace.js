@@ -6,6 +6,7 @@ const { requireAuth, requireModerator } = require('../middleware/auth');
 const { listProducts, getProduct } = require('../models/products');
 const { AppError, asyncHandler, sendError } = require('../utils/errors');
 const { isPublicProduct } = require('../utils/catalog');
+const { productFilters, savedSearchQuery } = require('../utils/productFilters');
 const { assessListingPrice } = require('../services/listingPrice');
 const { currencyForRegion, normalizeRegion } = require('../utils/regions');
 const { marketEstimate, storageKey, splitModelStorage, comparableGrades } = require('../services/tradeInMarket');
@@ -86,8 +87,15 @@ router.get(
     const result = await Promise.all(
       rows.map(async (row) => {
         const query = parse(row.query);
-        const matches = await listProducts({ ...query, region: row.region });
-        return { ...row, query, matches: matches.length, preview: matches.slice(0, 3) };
+        let filters;
+        try {
+          filters = productFilters({ ...savedSearchQuery(query), region: row.region });
+        } catch (error) {
+          if (error.code !== 'VALIDATION_ERROR') throw error;
+          return { ...row, query, matches: null, preview: [] };
+        }
+        const result = await listProducts({ ...filters, projection: 'cards', limit: 3 });
+        return { ...row, query, matches: result.total, preview: result.items };
       })
     );
     res.json(result);
@@ -102,27 +110,8 @@ router.post(
     const region = normalizeRegion(req.body?.region);
     const query = req.body?.query && typeof req.body.query === 'object' ? req.body.query : {};
     if (!name) throw new AppError(400, 'VALIDATION_ERROR', 'Search name is required');
-    const allowed = [
-      'q',
-      'category',
-      'condition',
-      'brand',
-      'model',
-      'location',
-      'sellerType',
-      'delivery',
-      'warranty',
-      'negotiable',
-      'urgent',
-      'verified',
-      'minPrice',
-      'maxPrice',
-    ];
-    const safeQuery = Object.fromEntries(
-      Object.entries(query).filter(
-        ([key, value]) => allowed.includes(key) && String(value).length <= 120
-      )
-    );
+    const safeQuery = savedSearchQuery(query);
+    productFilters({ ...safeQuery, region });
     const item = {
       id: uuidv4(),
       userId: req.user.id,
@@ -158,7 +147,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const rows = await getDB()
       .prepare(
-        `SELECT a.*, p.title, p.priceCents, p.oldPriceCents, p.currency, p.images, p.status
+        `SELECT a.*, p.title, p.priceCents, p.oldPriceCents, p.currency, p.images, p.status, p.category
     FROM product_alerts a JOIN products p ON p.id = a.productId WHERE a.userId = ? AND (p.createdBy IS NULL OR p.createdBy != a.userId) ORDER BY a.createdAt DESC`
       )
       .all(req.user.id);
