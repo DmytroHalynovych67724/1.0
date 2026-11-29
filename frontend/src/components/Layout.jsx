@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
@@ -12,6 +12,12 @@ const demoCopy = {
   en: 'Demo version: the catalog and cart work locally. Accounts, chat and checkout require a running server.',
 };
 
+const skipCopy = {
+  uk: 'Перейти до основного вмісту',
+  pl: 'Przejdź do głównej treści',
+  en: 'Skip to main content',
+};
+
 const pageTitles = {
   uk: { '/search': 'Пошук товарів', '/': 'Техніка ближче до тебе', '/catalog': 'Нова техніка', '/marketplace': 'Б/в маркетплейс', '/favorites': 'Обране', '/cart': 'Кошик', '/auth': 'Вхід і реєстрація', '/account': 'Кабінет', '/sell': 'Нове оголошення', '/games': 'Мініігри', '/games/quiz': 'Техноквіз', '/games/tictactoe': 'Хрестики-нулики', '/games/precision': 'Зона точності', missing: 'Сторінку не знайдено' },
   pl: { '/search': 'Wyszukiwanie produktów', '/': 'Elektronika bliżej Ciebie', '/catalog': 'Nowy sprzęt', '/marketplace': 'Używany sprzęt', '/favorites': 'Ulubione', '/cart': 'Koszyk', '/auth': 'Logowanie i rejestracja', '/account': 'Moje konto', '/sell': 'Nowe ogłoszenie', '/games': 'Minigry', '/games/quiz': 'Quiz technologiczny', '/games/tictactoe': 'Kółko i krzyżyk', '/games/precision': 'Strefa precyzji', missing: 'Nie znaleziono strony' },
@@ -22,6 +28,18 @@ export default function Layout() {
   const { notice, language } = useStore();
   const location = useLocation();
   const authOnly = location.pathname === '/auth';
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  function skipToMain(event) {
+    event.preventDefault();
+    mainRef.current?.focus({ preventScroll: true });
+    mainRef.current?.scrollIntoView({ block: 'start' });
+  }
+
   useEffect(() => {
     const path = location.pathname.replace(/\/+$/, '') || '/';
     // These pages provide their own title, including the fetched device name.
@@ -31,13 +49,14 @@ export default function Layout() {
   }, [location.pathname, language]);
   return (
     <div className="app-frame">
+      {!authOnly && <a className="skip-link" href="#main-content" onClick={skipToMain}>{skipCopy[language] || skipCopy.pl}</a>}
       {authOnly ? null : <Header />}
       {isStaticDemo && !authOnly && (
         <div className="pages-demo-note" role="status">
           {demoCopy[language] || demoCopy.pl}
         </div>
       )}
-      <main className="route-stage" key={location.pathname}>
+      <main className="route-stage" id="main-content" tabIndex={-1} ref={mainRef} key={location.pathname}>
         <Outlet />
       </main>
       {authOnly ? null : <Footer />}

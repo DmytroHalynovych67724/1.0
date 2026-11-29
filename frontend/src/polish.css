@@ -161,3 +161,18 @@ html .catalog-page .filter-card {
   .filter-card__footer .primary-button { width: 100%; min-height: 44px; }
   .catalog-page .filter-option-list button { min-height: 44px; }
 }
+
+/* Keep the keyboard shortcut ahead of the navigation. */
+.skip-link {
+  position: fixed;
+  z-index: 2000;
+  inset: 12px auto auto 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+.skip-link:not(:focus) { clip-path: inset(50%); }
+#main-content { scroll-margin-top: 145px; }
+#main-content:focus-visible { outline-offset: -3px; }

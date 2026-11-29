@@ -65,7 +65,7 @@ export default function GamesHub() {
     ],
   ];
   return (
-    <main className="games-hub shell">
+    <div className="games-hub shell">
       <header className="page-heading">
         <h1>{c.title}</h1>
         <p>{c.lead}</p>
@@ -83,6 +83,6 @@ export default function GamesHub() {
         ))}
       </div>
       <RewardRules />
-    </main>
+    </div>
   );
 }

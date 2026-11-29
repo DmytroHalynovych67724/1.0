@@ -547,7 +547,7 @@ export function ListingForm({ initial, initialCondition, onClose, onSaved, regio
         </div>
       </form>
   );
-  if (page) return <main className="sell-page shell"><div className="sell-page-intro"><h1>{c.add}</h1><p>{fc.intro}</p></div>{formContent}</main>;
+  if (page) return <div className="sell-page shell"><div className="sell-page-intro"><h1>{c.add}</h1><p>{fc.intro}</p></div>{formContent}</div>;
   return createPortal(<div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="listing-modal-frame">{formContent}</div></div>, document.body);
 }
 

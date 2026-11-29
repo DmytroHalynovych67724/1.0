@@ -255,12 +255,12 @@ function GamesContent({ game }) {
   };
 
   if (!user) return (
-    <main className="games-login shell"><span className="eyebrow">NaShary Play</span><h1>{t('gameTitle')}</h1><p>{t('loginRequired')}</p><Link className="primary-button" to="/auth" state={{ from: `/games/${game}` }}>{t('login')}</Link></main>
+    <div className="games-login shell"><span className="eyebrow">NaShary Play</span><h1>{t('gameTitle')}</h1><p>{t('loginRequired')}</p><Link className="primary-button" to="/auth" state={{ from: `/games/${game}` }}>{t('login')}</Link></div>
   );
 
   const currentQuestion = challenge?.questions?.[quizIndex];
   return (
-    <main className={`games-page games-page--single games-page--${game} shell`}>
+    <div className={`games-page games-page--single games-page--${game} shell`}>
       <header className="page-heading">
         <Link className="game-back" to="/games">← NaShary Play</Link>
         <h1>{game === 'precision' ? c.precision : game === 'quiz' ? c.quiz : c.ttt}</h1>
@@ -304,7 +304,7 @@ function GamesContent({ game }) {
         </section>}
       </div>
       <RewardRules />
-    </main>
+    </div>
   );
 }
 

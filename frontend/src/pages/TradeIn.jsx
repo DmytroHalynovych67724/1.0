@@ -43,7 +43,7 @@ export default function TradeIn() {
     finally { setBusy(false); }
   };
   return (
-    <main className="shell trade-in-page">
+    <div className="shell trade-in-page">
       <header><h1>{c.title}</h1><p>{pageLead}</p></header>
       <div className="trade-in-layout">
         <form onSubmit={submit} aria-busy={busy}>
@@ -107,6 +107,6 @@ export default function TradeIn() {
           {currentResult && <button className="quiet-button" type="button" onClick={() => navigate('/sell')}>{c.create}</button>}
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

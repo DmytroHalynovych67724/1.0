@@ -74,7 +74,7 @@ function ModelContent() {
   };
   if (data === null) return <div className="shell page-loader">…</div>;
   if (data === false) return <div className="shell empty-panel"><h1>{language === 'uk' ? 'Модель не знайдено' : language === 'en' ? 'Model not found' : 'Nie znaleziono modelu'}</h1><Link to="/catalog">{t('catalog')}</Link></div>;
-  return <main className="model-page">
+  return <div className="model-page">
     <div className="shell breadcrumbs"><Link to="/catalog">{t('catalog')}</Link><span>/</span><span>{categoryLabel(data.category, language)}</span><span>/</span><b>{data.model}</b></div>
     <section className="shell model-hero">
       <div className="model-hero__image"><img src={imageUrl(summary.cheapest?.images?.[0] || data.image)} alt={`${data.brand} ${data.model}`} /><span>{listingCount(offers.length, language)}</span></div>
@@ -98,7 +98,7 @@ function ModelContent() {
     <section className="shell model-community" id="model-reviews"><header><h2>{c.reviews}</h2><strong>{data.reviews.length ? `${(data.reviews.reduce((sum, item) => sum + item.rating, 0) / data.reviews.length).toFixed(1)} ★` : '—'}</strong></header><div>{data.reviews.length ? data.reviews.map((review) => <article key={review.id}><b>{review.username}</b><span>{'★'.repeat(review.rating)}</span><p>{review.comment}</p></article>) : <p className="soft-empty">—</p>}</div></section>
     <section className="shell model-questions" id="model-questions"><header><h2>{c.questions}</h2><span>{questions.length}</span></header><div className="model-question-layout"><div>{questions.length ? questions.map((item) => <article key={item.id}><b>{item.username}</b><p>{item.question}</p>{item.answer && <blockquote><small>{c.answer}</small>{item.answer}</blockquote>}{canAnswer && !item.answer && (answering === item.id ? <form className="inline-answer" onSubmit={(event) => answerQuestion(event, item.id)}><input required minLength="2" value={answerText} onChange={(event) => setAnswerText(event.target.value)}/><button type="submit" disabled={busy}>{c.send}</button></form> : <button className="text-button" type="button" onClick={() => setAnswering(item.id)}>{c.answerNow}</button>)}</article>) : <p className="soft-empty">{c.noQuestions}</p>}</div><form onSubmit={ask}><b>{c.ask}</b><textarea required minLength="5" maxLength="600" placeholder={c.placeholder} value={question} onChange={(event) => setQuestion(event.target.value)}/><button className="primary-button" type="submit" disabled={busy}>{user ? c.send : c.login}</button></form></div></section>
     {data.accessories.length > 0 && <section className="shell product-recommendations" id="model-accessories"><header><h2>{c.accessories}</h2></header><div className="product-grid-react">{data.accessories.slice(0, 4).map((item) => <ProductCard key={item.id} product={item}/>)}</div></section>}
-  </main>;
+  </div>;
 }
 
 export default function Model() {
