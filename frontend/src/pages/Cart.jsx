@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, imageUrl } from '../api';
+import { api } from '../api';
+import ProductImage from '../components/ProductImage';
 import dpdLogo from '../../assets/carriers/dpd.png';
 import novaPoshtaLogo from '../../assets/carriers/nova-poshta.png';
 import ukrposhtaLogo from '../../assets/carriers/ukrposhta.png';
@@ -98,20 +99,29 @@ function PaymentMark({ method }) {
 }
 
 function paymentFitsDelivery(method, kind) {
+  if (!kind) return false;
   if (method === 'cash_on_pickup') return kind === 'pickup';
   if (method === 'cash_on_delivery') return kind !== 'pickup';
   return true;
 }
 
+const cartControls = {
+  pl: { minus: 'Zmniejsz ilość', plus: 'Zwiększ ilość', noDelivery: 'Te produkty nie mają wspólnej opcji dostawy i płatności. Zmień zawartość koszyka lub skontaktuj się ze sprzedawcą.' },
+  uk: { minus: 'Зменшити кількість', plus: 'Збільшити кількість', noDelivery: 'Для цих товарів немає сумісного способу отримання й оплати. Зміни склад кошика або зв’яжись із продавцем.' },
+  en: { minus: 'Decrease quantity', plus: 'Increase quantity', noDelivery: 'These items have no compatible delivery and payment option. Adjust your cart or contact the seller.' },
+};
+
 export default function Cart() {
   const { t, cart, updateQty, removeFromCart, formatPrice, user, setCart, flash, language, region: selectedRegion } = useStore();
   const c = words[language] || words.pl;
+  const controls = cartControls[language] || cartControls.pl;
   const oc = ownerCopy[language] || ownerCopy.pl;
   const containsOwn = cart.some((item) => ownsListing(user, item.product));
   const navigate = useNavigate();
   const [promoCode, setPromoCode] = useState('');
   const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', deliveryOption: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const region = cart[0]?.product.region || selectedRegion || 'pl';
   const currency = cart[0]?.product.currency || { pl: 'PLN', ua: 'UAH', eu: 'EUR' }[region];
   const [remoteFulfillment, setRemoteFulfillment] = useState({});
@@ -141,6 +151,7 @@ export default function Cart() {
   const change = (field) => (event) => setCheckout((value) => ({ ...value, [field]: event.target.value }));
   const submit = async (event) => {
     event.preventDefault();
+    if (submitting.current) return;
     if (containsOwn) return flash(oc.cart);
     if (!user) return navigate('/auth', { state: { from: '/cart' } });
     if (!selectedDelivery || !selectedPayment) return flash(c.unavailable);
@@ -163,6 +174,7 @@ export default function Cart() {
           }
         : {}),
     };
+    submitting.current = true;
     setBusy(true);
     try {
       const order = await api('/orders', {
@@ -191,6 +203,7 @@ export default function Cart() {
       };
       flash(invalidField ? `${c.validation} ${fieldLabels[invalidField] || invalidField}` : error.message);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -203,9 +216,9 @@ export default function Cart() {
         <div className="page-heading page-heading--compact"><h1>{t('cartTitle')}</h1></div>
         {containsOwn && <div className="listing-owner-panel" role="alert"><p>{oc.cart}</p><button className="quiet-button" type="button" onClick={() => setCart((items) => items.filter((item) => !ownsListing(user, item.product)))}>{oc.remove}</button></div>}
         {cart.map((item) => <article className="cart-line" key={item.id}>
-          <img src={imageUrl(item.product.images?.[0])} alt="" />
+          <ProductImage src={item.product.images?.[0]} category={item.product.category} language={language} alt="" />
           <div><Link to={`/product/${item.id}`}>{item.product.title}</Link><small>{t(item.product.condition === 'new' ? 'new' : 'used')} · {item.product.location} · {item.product.seller}</small><button type="button" onClick={() => removeFromCart(item.id)}>{c.remove}</button></div>
-          <div className="qty"><button type="button" aria-label="Minus" onClick={() => updateQty(item.id, item.qty - 1)}>−</button><b>{item.qty}</b><button type="button" aria-label="Plus" onClick={() => updateQty(item.id, item.qty + 1)}>+</button></div>
+          <div className="qty"><button type="button" aria-label={controls.minus + ' · ' + item.product.title} onClick={() => updateQty(item.id, item.qty - 1)}>−</button><b>{item.qty}</b><button type="button" aria-label={controls.plus + ' · ' + item.product.title} onClick={() => updateQty(item.id, item.qty + 1)}>+</button></div>
           <strong>{formatPrice(item.product.price * item.qty, item.product.currency)}</strong>
         </article>)}
 
@@ -220,7 +233,8 @@ export default function Cart() {
 
         <section className="checkout-step">
           <header><span className="checkout-step-icon"><img src={checkoutDeliveryIcon} alt="" /></span><div><h2>{c.deliveryTitle.replace(/^\d+\s·\s/, '')}</h2></div><b className="region-chip">{region.toUpperCase()} · {localized(regionNames, region, language)}</b></header>
-          {!pickupAllowed && packageCount > 1 && <p className="checkout-note">{c.pickupMulti}</p>}
+          {!selectedDelivery && <p className="checkout-note checkout-note--unavailable" role="status">{controls.noDelivery}</p>}
+          {selectedDelivery && !pickupAllowed && packageCount > 1 && <p className="checkout-note">{c.pickupMulti}</p>}
           <div className="fulfillment-options">
             {deliveryOptions.map((option) => <button type="button" key={option.id} aria-pressed={selectedDelivery?.id === option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, deliveryOption: option.id }))}>
               <DeliveryMark option={option} />
@@ -254,7 +268,7 @@ export default function Cart() {
 
       <aside className="cart-summary">
         <h2>{t('summary')}</h2>
-        <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div><div><dt>{c.shippingPrice}</dt><dd>{shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{formatPrice(total, currency)}</dd></div></dl>
+        <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div><div><dt>{c.shippingPrice}</dt><dd>{!selectedDelivery ? '—' : shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{selectedDelivery ? formatPrice(total, currency) : '—'}</dd></div></dl>
         {selectedDelivery && <div className="summary-choice"><DeliveryMark option={selectedDelivery} compact /><div><span>{selectedDelivery.carrier}</span><small>{packageCount} {packageCount === 1 ? c.package : c.packages} · {c.serverTariff}</small></div></div>}
         <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /></div></label>
         <button className="primary-button primary-button--wide" disabled={busy || containsOwn || !selectedDelivery || !selectedPayment} type="submit">{user ? (busy ? '…' : c.order) : t('login')}</button>

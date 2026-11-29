@@ -187,3 +187,11 @@
 .purchase-review textarea { min-height: 68px; resize: vertical; }
 .purchase-review__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .purchase-review__done { display: block; margin-top: 10px; color: var(--brand); font-size: 13px; }
+
+.checkout-note.checkout-note--unavailable {
+  color: var(--ink);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
