@@ -128,18 +128,13 @@
 .compare-backdrop .compare-table-wrap { overscroll-behavior: contain; }
 .compare-backdrop .comparison-product a { overflow-wrap: anywhere; }
 .model-page .model-hero__image,
-.guides-grid article, .game-choice-grid .game-choice,
-.trade-in-layout .trade-step, .trade-in-layout > aside {
+.guides-grid article, .game-choice-grid .game-choice {
   border: 1px solid var(--line);
   border-radius: var(--workspace-radius);
   background: var(--paper);
   color: var(--ink);
 }
 .model-page .model-hero__info h1 { font-size: clamp(32px, 5vw, 64px); overflow-wrap: anywhere; }
-.trade-in-layout > aside { min-height: 0; }
-.trade-in-layout > aside :is(p, small) { color: var(--muted); }
-.trade-in-layout > aside strong { color: var(--ink); }
-.trade-in-layout > aside .trade-result-label { color: var(--brand); }
 .guides-grid article { min-height: 0; }
 .guides-grid article h2 { margin-top: 0; }
 .game-choice-grid .game-choice { min-width: 0; }
@@ -167,18 +162,6 @@
   }
   .account-workspace .account-tabs button { flex: none; min-height: 44px; white-space: nowrap; gap: 8px; }
 }
-
-.trade-fields { min-width: 0; padding: 0; margin: 0; border: 0; }
-.trade-fields .trade-step + .trade-step { margin-top: 12px; }
-.trade-condition-grid label:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
-.trade-market-result h2 { margin-block: 14px 6px; font-size: 21px; }
-.trade-market-result strong { font-size: clamp(28px, 4vw, 46px); overflow-wrap: anywhere; }
-.trade-comparables h3 { font-size: 15px; margin-top: 22px; }
-.trade-comparables ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.trade-comparables li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
-.trade-comparables li a { color: var(--brand); overflow-wrap: anywhere; }
-.trade-comparables li small { grid-column: 1 / -1; }
-@media (max-width: 620px) { .trade-storage { grid-column: 1 / -1; } }
 
 .purchase-review { margin-top: 12px; width: 100%; max-width: 480px; }
 .purchase-review form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }

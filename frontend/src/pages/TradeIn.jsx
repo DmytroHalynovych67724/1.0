@@ -3,11 +3,12 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
+import './tradeIn.css';
 
 const words = {
-  pl: { eyebrow: 'NaShary Circular', title: 'Wyceń swój stary sprzęt', text: 'Trzy krótkie kroki: urządzenie, stan i sprawność. Otrzymasz orientacyjną cenę dla swojego regionu.', category: 'Rodzaj urządzenia', brand: 'Marka', model: 'Dokładny model', brandHint: 'np. Apple', modelHint: 'np. iPhone 15 Pro 256 GB', condition: 'Stan wizualny', excellent: 'Jak nowy', excellentNote: 'Bez widocznych śladów', good: 'Dobry', goodNote: 'Lekkie ślady używania', fair: 'Zużyty', fairNote: 'Rysy i wyraźne ślady', damaged: 'Uszkodzony', damagedNote: 'Wymaga naprawy', check: 'Co działa poprawnie?', submit: 'Oblicz wycenę', calculating: 'Obliczam…', result: 'Szacowana wartość', waiting: 'Uzupełnij formularz, aby zobaczyć wycenę.', create: 'Wystaw urządzenie', disclaimer: 'Wycena jest orientacyjna. Dokładna cena zależy od pamięci, zdjęć, kompletu i popytu.' },
-  uk: { eyebrow: 'NaShary Circular', title: 'Оцініть стару техніку', text: 'Три короткі кроки: пристрій, стан і справність. Ви отримаєте орієнтовну ціну для свого регіону.', category: 'Тип пристрою', brand: 'Бренд', model: 'Точна модель', brandHint: 'наприклад Apple', modelHint: 'наприклад iPhone 15 Pro 256 GB', condition: 'Зовнішній стан', excellent: 'Як новий', excellentNote: 'Без помітних слідів', good: 'Добрий', goodNote: 'Легкі сліди використання', fair: 'Зношений', fairNote: 'Подряпини та помітні сліди', damaged: 'Пошкоджений', damagedNote: 'Потребує ремонту', check: 'Що працює правильно?', submit: 'Розрахувати оцінку', calculating: 'Розраховую…', result: 'Орієнтовна вартість', waiting: 'Заповніть форму, щоб побачити оцінку.', create: 'Створити оголошення', disclaimer: 'Оцінка орієнтовна. Точна ціна залежить від пам’яті, фотографій, комплекту та попиту.' },
-  en: { eyebrow: 'NaShary Circular', title: 'Value your old device', text: 'Three short steps: device, condition and functionality. You will get an estimated regional value.', category: 'Device type', brand: 'Brand', model: 'Exact model', brandHint: 'e.g. Apple', modelHint: 'e.g. iPhone 15 Pro 256 GB', condition: 'Cosmetic condition', excellent: 'Like new', excellentNote: 'No visible wear', good: 'Good', goodNote: 'Light signs of use', fair: 'Worn', fairNote: 'Scratches and visible wear', damaged: 'Damaged', damagedNote: 'Needs repair', check: 'What works correctly?', submit: 'Calculate estimate', calculating: 'Calculating…', result: 'Estimated value', waiting: 'Complete the form to see an estimate.', create: 'List this device', disclaimer: 'This is an estimate. Final value depends on storage, photos, included items and demand.' },
+  pl: { title: 'Sprawdź wartość sprzętu', device: 'Twoje urządzenie', category: 'Rodzaj urządzenia', brand: 'Marka', model: 'Dokładny model', brandHint: 'np. Apple', modelHint: 'np. iPhone 15 Pro 256 GB', condition: 'Stan wizualny', excellent: 'Jak nowy', excellentNote: 'Bez widocznych śladów', good: 'Dobry', goodNote: 'Lekkie ślady używania', fair: 'Zużyty', fairNote: 'Rysy i wyraźne ślady', damaged: 'Uszkodzony', damagedNote: 'Wymaga naprawy', submit: 'Oblicz wycenę', calculating: 'Obliczam…', result: 'Szacowana wartość', waiting: 'Uzupełnij formularz, aby zobaczyć wycenę.', create: 'Wystaw urządzenie' },
+  uk: { title: 'Дізнайся вартість техніки', device: 'Твій пристрій', category: 'Тип пристрою', brand: 'Бренд', model: 'Точна модель', brandHint: 'наприклад Apple', modelHint: 'наприклад iPhone 15 Pro 256 GB', condition: 'Зовнішній стан', excellent: 'Як новий', excellentNote: 'Без помітних слідів', good: 'Добрий', goodNote: 'Легкі сліди використання', fair: 'Зношений', fairNote: 'Подряпини та помітні сліди', damaged: 'Пошкоджений', damagedNote: 'Потребує ремонту', submit: 'Розрахувати оцінку', calculating: 'Розраховую…', result: 'Орієнтовна вартість', waiting: 'Вкажи модель і стан, щоб отримати оцінку.', create: 'Створити оголошення' },
+  en: { title: 'What is your device worth?', device: 'Your device', category: 'Device type', brand: 'Brand', model: 'Exact model', brandHint: 'e.g. Apple', modelHint: 'e.g. iPhone 15 Pro 256 GB', condition: 'Cosmetic condition', excellent: 'Like new', excellentNote: 'No visible wear', good: 'Good', goodNote: 'Light signs of use', fair: 'Worn', fairNote: 'Scratches and visible wear', damaged: 'Damaged', damagedNote: 'Needs repair', submit: 'Calculate estimate', calculating: 'Calculating…', result: 'Estimated value', waiting: 'Complete the form to see an estimate.', create: 'List this device' },
 };
 
 const marketCopy = {
@@ -33,7 +34,7 @@ const errors = {
   },
 };
 
-const categories = [['Smartfony', '▯'], ['Laptopy', '⌨'], ['Tablety', '▭'], ['Gaming', '◇'], ['Audio', '◉']];
+const categories = ['Smartfony', 'Laptopy', 'Tablety', 'Gaming', 'Audio'];
 
 export default function TradeIn() {
   const { user, language, region, regions, formatPrice } = useStore();
@@ -80,28 +81,26 @@ export default function TradeIn() {
       <div className="trade-in-layout">
         <form onSubmit={submit} aria-busy={busy}>
           <fieldset className="trade-fields" disabled={busy}>
-            <section className="trade-step">
-              <header><div><b>{c.category}</b></div></header>
-              <div className="trade-category-grid">
-                {categories.map(([value, icon]) => (
-                  <button className={form.category === value ? 'is-active' : ''} aria-pressed={form.category === value} type="button" onClick={() => update('category', value)} key={value}>
-                    <i aria-hidden="true">{icon}</i><span>{categoryLabel(value, language)}</span>
-                  </button>
-                ))}
-              </div>
+            <section className="trade-step" aria-labelledby="trade-device">
+              <h2 id="trade-device">{c.device}</h2>
               <div className="trade-device-fields">
+                <label><span>{c.category}</span>
+                  <select value={form.category} onChange={(event) => update('category', event.target.value)}>
+                    {categories.map((value) => <option key={value} value={value}>{categoryLabel(value, language)}</option>)}
+                  </select>
+                </label>
                 <label><span>{c.brand}</span><input required maxLength={60} placeholder={c.brandHint} value={form.brand} onChange={(event) => update('brand', event.target.value)} /></label>
                 <label><span>{c.model}</span><input required maxLength={100} aria-invalid={currentFailure?.field === 'model'} aria-describedby={currentFailure?.field === 'model' ? 'trade-error' : undefined} value={form.model} onChange={(event) => update('model', event.target.value)} /></label>
-                <label className="trade-storage"><span>{storageLabel}</span><input maxLength={16} aria-invalid={currentFailure?.field === 'storage'} aria-describedby={currentFailure?.field === 'storage' ? 'trade-error' : undefined} placeholder="256 GB" value={form.storage} onChange={(event) => update('storage', event.target.value)} /></label>
+                <label><span>{storageLabel}</span><input maxLength={16} aria-invalid={currentFailure?.field === 'storage'} aria-describedby={currentFailure?.field === 'storage' ? 'trade-error' : undefined} placeholder="256 GB" value={form.storage} onChange={(event) => update('storage', event.target.value)} /></label>
               </div>
             </section>
             <section className="trade-step">
-              <header><div><b>{c.condition}</b></div></header>
-              <div className="trade-condition-grid">
+              <h2 id="trade-condition">{c.condition}</h2>
+              <div className="trade-condition-grid" role="radiogroup" aria-labelledby="trade-condition">
                 {['excellent', 'good', 'fair', 'damaged'].map((value) => (
                   <label className={form.condition === value ? 'is-active' : ''} key={value}>
                     <input type="radio" name="condition" value={value} checked={form.condition === value} onChange={() => update('condition', value)} />
-                    <b>{c[value]}</b><small>{c[`${value}Note`]}</small>
+                    <span><b>{c[value]}</b><small>{c[`${value}Note`]}</small></span>
                   </label>
                 ))}
               </div>
@@ -111,18 +110,20 @@ export default function TradeIn() {
           </fieldset>
         </form>
         <aside className="trade-market-result">
+          <div className="trade-result-heading">
+            <h2>{currentResult?.range ? medianLabel : c.result}</h2>
+            <span className="trade-region">{regions[region].label[language]}</span>
+          </div>
           <div role="status">
-            <span className="trade-result-label">{currentResult?.range ? medianLabel : c.result}</span>
             {currentResult?.range ? (
               <>
-                <strong>{formatPrice(currentResult.estimate, currentResult.currency)}</strong>
+                <strong className="trade-price">{formatPrice(currentResult.estimate, currentResult.currency)}</strong>
                 <p>{rangeLabel}: {formatPrice(currentResult.range.min, currentResult.currency)} – {formatPrice(currentResult.range.max, currentResult.currency)} ({currentResult.count})</p>
               </>
             ) : currentResult ? (
-              <><h2>{insufficient}</h2><p>{insufficientHelp}</p></>
+              <><h3>{insufficient}</h3><p>{insufficientHelp}</p></>
             ) : <p>{busy ? c.calculating : c.waiting}</p>}
           </div>
-          <small>{regions[region].label[language]}</small>
           {currentResult?.comparables?.length > 0 && (
             <div className="trade-comparables">
               <h3>{references}</h3>

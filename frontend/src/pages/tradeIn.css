@@ -1,0 +1,108 @@
+.trade-in-page {
+  max-width: 1100px;
+  padding-block: clamp(30px, 5vw, 64px);
+}
+
+.trade-in-page > header { margin-bottom: clamp(22px, 4vw, 36px); }
+.trade-in-page h1 {
+  margin: 0 0 10px;
+  font-size: clamp(32px, 4.1vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.trade-in-page > header p { max-width: 62ch; margin: 0; color: var(--muted); line-height: 1.6; }
+.trade-in-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(265px, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 30px);
+}
+.trade-in-layout > form,
+.trade-market-result {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+}
+.trade-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.trade-step h2 { margin: 0 0 14px; font-size: 17px; letter-spacing: -.02em; }
+.trade-step + .trade-step { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.trade-device-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.trade-device-fields label { display: grid; min-width: 0; gap: 6px; font-size: 13px; font-weight: 650; }
+.trade-device-fields :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.trade-device-fields [aria-invalid='true'] { border-color: var(--brand); }
+.trade-condition-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.trade-condition-grid label {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.trade-condition-grid label:hover,
+.trade-condition-grid label.is-active { border-color: var(--brand); }
+.trade-condition-grid label.is-active { background: var(--brand-soft); }
+.trade-condition-grid input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--brand);
+}
+.trade-condition-grid b,
+.trade-condition-grid small { display: block; overflow-wrap: anywhere; }
+.trade-condition-grid b { font-size: 13px; }
+.trade-condition-grid small { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.38; }
+.trade-submit { width: 100%; margin-top: 22px; }
+.trade-error { margin: 16px 0 0; color: var(--ink); font-size: 13px; }
+
+.trade-market-result { border-top: 3px solid var(--brand); }
+.trade-result-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.trade-result-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.trade-region {
+  padding: 4px 9px;
+  border-radius: 100px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 650;
+}
+.trade-market-result p { margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.trade-market-result h3 { margin: 16px 0 0; font-size: 15px; }
+.trade-market-result .trade-price { display: block; margin-top: 14px; font-size: clamp(27px, 4vw, 42px); line-height: 1.08; overflow-wrap: anywhere; }
+.trade-comparables ul { display: grid; gap: 8px; list-style: none; margin: 10px 0 0; padding: 0; }
+.trade-comparables li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13px; }
+.trade-comparables li a { color: var(--brand); overflow-wrap: anywhere; }
+.trade-comparables li small { grid-column: 1 / -1; color: var(--muted); }
+.trade-market-result .quiet-button { width: 100%; margin-top: 18px; }
+
+@media (max-width: 760px) {
+  .trade-in-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .trade-device-fields,
+  .trade-condition-grid { grid-template-columns: minmax(0, 1fr); }
+  .trade-condition-grid label { align-items: center; padding: 9px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-condition-grid label { transition: none; }
+}
