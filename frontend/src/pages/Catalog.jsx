@@ -218,6 +218,9 @@ function CatalogContent({ favoritesOnly, section }) {
   const [source, setSource] = useState('live');
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterPanelRef = useRef(null);
+  const filterTriggerRef = useRef(null);
+  const filterCloseRef = useRef(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [quickView, setQuickView] = useState(null);
   const [visible, setVisible] = useState(12);
@@ -237,6 +240,42 @@ function CatalogContent({ favoritesOnly, section }) {
   const condition = section || params.get('condition') || '';
   const sort = params.get('sort') || 'newest';
   const specKeys = categorySpecs[category] || [];
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const trigger = filterTriggerRef.current;
+    const mobile = window.matchMedia('(max-width: 800px)');
+    const closeOnDesktop = ({ matches }) => {
+      if (!matches) setFiltersOpen(false);
+    };
+    mobile.addEventListener('change', closeOnDesktop);
+    filterCloseRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      mobile.removeEventListener('change', closeOnDesktop);
+      if (mobile.matches && trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [filtersOpen]);
+
+  function handleFilterKeys(event) {
+    if (!filtersOpen) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setFiltersOpen(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const focusable = [...filterPanelRef.current.querySelectorAll(
+      'button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href]'
+    )].filter((element) => element.getClientRects().length > 0);
+    const boundary = event.shiftKey ? focusable[0] : focusable.at(-1);
+    if (event.target === boundary) {
+      event.preventDefault();
+      (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+    }
+  }
 
   useEffect(() => {
     const version = ++requestVersion.current;
@@ -446,11 +485,20 @@ function CatalogContent({ favoritesOnly, section }) {
           <button
             className="filter-backdrop"
             type="button"
-            aria-label={c.close}
+            tabIndex={-1}
+            aria-hidden="true"
             onClick={() => setFiltersOpen(false)}
           />
         )}
-        {!favoritesOnly && <aside className={`filter-card${filtersOpen ? ' is-open' : ''}`} id="catalog-filters" aria-label={t('filters')}>
+        {!favoritesOnly && <aside
+          className={`filter-card${filtersOpen ? ' is-open' : ''}`}
+          id="catalog-filters"
+          ref={filterPanelRef}
+          role={filtersOpen ? 'dialog' : undefined}
+          aria-modal={filtersOpen || undefined}
+          aria-label={t('filters')}
+          onKeyDown={handleFilterKeys}
+        >
           <div className="filter-title">
             <b>{t('filters')} {active.length > 0 && <small>{active.length}</small>}</b>
             <span>
@@ -459,6 +507,7 @@ function CatalogContent({ favoritesOnly, section }) {
               </button>
               <button
                 className="filter-close"
+                ref={filterCloseRef}
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label={c.close}
@@ -597,6 +646,8 @@ function CatalogContent({ favoritesOnly, section }) {
             <button className="save-search-button" type="button" onClick={saveSearch}>♡ {c.saveSearch}</button>
             <button
               className="filter-mobile-button"
+              ref={filterTriggerRef}
+              aria-haspopup="dialog"
               aria-controls="catalog-filters"
               aria-expanded={filtersOpen}
               type="button"
