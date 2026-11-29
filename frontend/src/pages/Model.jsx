@@ -1,7 +1,7 @@
 import { listingCount } from '../listingCount.mjs';
 import { specLabels } from '../specLabels.mjs';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { createPath, Link, useLocation, useParams } from 'react-router-dom';
 import { api, imageUrl } from '../api';
 import ProductCard from '../components/ProductCard';
 import ModelOffer from '../components/ModelOffer';
@@ -20,7 +20,7 @@ function ModelContent() {
   const { brand, model } = useParams();
   const { region, language, formatPrice, user, flash, t } = useStore();
   const c = words[language] || words.pl;
-  const navigate = useNavigate();
+  const location = useLocation();
   const [data, setData] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [question, setQuestion] = useState('');
@@ -39,6 +39,11 @@ function ModelContent() {
       .catch(() => { if (active) setData(false); });
     return () => { active = false; };
   }, [decodedBrand, decodedModel, region]);
+  useEffect(() => {
+    if (data && location.hash === '#model-questions') {
+      document.getElementById('model-questions')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [data, location.hash]);
   const offers = useMemo(() => filterModelOffers(data?.offers || [], filters), [data, filters]);
   const summary = useMemo(() => summarizeModelOffers(offers), [offers]);
   const variantCopy = {
@@ -54,8 +59,7 @@ function ModelContent() {
   };
   const ask = async (event) => {
     event.preventDefault();
-    if (!user) return navigate('/auth', { state: { from: window.location.pathname } });
-    if (busy) return;
+    if (!user || busy) return;
     setBusy(true);
     try {
     const saved = await api('/marketplace/questions', { method: 'POST', body: JSON.stringify({ productId: data.offers[0].id, question }) });
@@ -96,7 +100,9 @@ function ModelContent() {
     </section>
     <section className="shell model-specs-section" id="model-specs"><h2>{c.specs}</h2><p className="model-condition-note">{variantCopy.common}</p>{Object.keys(summary.specs).length ? <dl>{Object.entries(summary.specs).map(([key, value]) => <div key={key}><dt>{specLabels[key]?.[language] || key}</dt><dd>{value}</dd></div>)}</dl> : <p className="soft-empty">{variantCopy.empty}</p>}</section>
     <section className="shell model-community" id="model-reviews"><header><h2>{c.reviews}</h2><strong>{data.reviews.length ? `${(data.reviews.reduce((sum, item) => sum + item.rating, 0) / data.reviews.length).toFixed(1)} ★` : '—'}</strong></header><div>{data.reviews.length ? data.reviews.map((review) => <article key={review.id}><b>{review.username}</b><span>{'★'.repeat(review.rating)}</span><p>{review.comment}</p></article>) : <p className="soft-empty">—</p>}</div></section>
-    <section className="shell model-questions" id="model-questions"><header><h2>{c.questions}</h2><span>{questions.length}</span></header><div className="model-question-layout"><div>{questions.length ? questions.map((item) => <article key={item.id}><b>{item.username}</b><p>{item.question}</p>{item.answer && <blockquote><small>{c.answer}</small>{item.answer}</blockquote>}{canAnswer && !item.answer && (answering === item.id ? <form className="inline-answer" onSubmit={(event) => answerQuestion(event, item.id)}><input required minLength="2" value={answerText} onChange={(event) => setAnswerText(event.target.value)}/><button type="submit" disabled={busy}>{c.send}</button></form> : <button className="text-button" type="button" onClick={() => setAnswering(item.id)}>{c.answerNow}</button>)}</article>) : <p className="soft-empty">{c.noQuestions}</p>}</div><form onSubmit={ask}><b>{c.ask}</b><textarea required minLength="5" maxLength="600" placeholder={c.placeholder} value={question} onChange={(event) => setQuestion(event.target.value)}/><button className="primary-button" type="submit" disabled={busy}>{user ? c.send : c.login}</button></form></div></section>
+    <section className="shell model-questions" id="model-questions"><header><h2>{c.questions}</h2><span>{questions.length}</span></header><div className="model-question-layout"><div>{questions.length ? questions.map((item) => <article key={item.id}><b>{item.username}</b><p>{item.question}</p>{item.answer && <blockquote><small>{c.answer}</small>{item.answer}</blockquote>}{canAnswer && !item.answer && (answering === item.id ? <form className="inline-answer" onSubmit={(event) => answerQuestion(event, item.id)}><input required minLength="2" value={answerText} onChange={(event) => setAnswerText(event.target.value)}/><button type="submit" disabled={busy}>{c.send}</button></form> : <button className="text-button" type="button" onClick={() => setAnswering(item.id)}>{c.answerNow}</button>)}</article>) : <p className="soft-empty">{c.noQuestions}</p>}</div>{user
+      ? <form onSubmit={ask}><b>{c.ask}</b><textarea required minLength="5" maxLength="600" placeholder={c.placeholder} value={question} onChange={(event) => setQuestion(event.target.value)}/><button className="primary-button" type="submit" disabled={busy}>{c.send}</button></form>
+      : <div><Link className="primary-button" to="/auth" state={{ from: createPath({ ...location, hash: '#model-questions' }) }}>{c.login}</Link></div>}</div></section>
     {data.accessories.length > 0 && <section className="shell product-recommendations" id="model-accessories"><header><h2>{c.accessories}</h2></header><div className="product-grid-react">{data.accessories.slice(0, 4).map((item) => <ProductCard key={item.id} product={item}/>)}</div></section>}
   </div>;
 }

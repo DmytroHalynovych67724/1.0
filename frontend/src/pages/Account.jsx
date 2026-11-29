@@ -9,7 +9,7 @@ import SellerInventory from '../components/SellerInventory';
 import { canListNew, initialListingCondition } from '../sellerInventory.mjs';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { createPath, Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api, imageUrl } from '../api';
 import { deliveryNames, localized, paymentNames } from '../checkoutOptions';
 import { useStore } from '../store';
@@ -683,7 +683,8 @@ export default function Account() {
   const c = words[language] || words.pl;
   const details = accountCopy[language] || accountCopy.pl;
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') || 'overview';
+  const location = useLocation();
+  const requestedTab = params.get('tab');
   const [listings, setListings] = useState([]);
   const [orders, setOrders] = useState([]);
   const [receiptBusy,setReceiptBusy]=useState('');
@@ -735,7 +736,7 @@ export default function Account() {
       setReceiptBusy('');
     }
   };
-  if (!user) return <Navigate to="/auth" state={{ from: '/account' }} replace />;
+  if (!user) return <Navigate to="/auth" state={{ from: createPath(location) }} replace />;
   const remove = async (id) => {
     if (!window.confirm(c.deleteConfirm)) return;
     await api(`/products/${id}`, { method: 'DELETE' });
@@ -753,6 +754,7 @@ export default function Account() {
     ['access', accessLabel(language)],
     ...(['admin', 'moderator'].includes(user.role) ? [['moderation', c.moderation]] : []),
   ];
+  const tab = nav.some(([id]) => id === requestedTab) ? requestedTab : requestedTab === 'moderation' ? 'access' : 'overview';
   return (
     <div className="account-page account-workspace shell">
       <header className="account-hero">

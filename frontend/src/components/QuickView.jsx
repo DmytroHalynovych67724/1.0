@@ -55,7 +55,7 @@ export default function QuickView({ product: preview, onClose }) {
   }, [onClose]);
   const watch = async () => {
     if (own) return flash(oc.text);
-    if (!user) return navigate('/auth', { state: { from: '/catalog' } });
+    if (!user) return navigate('/auth', { state: { from: `/product/${product.id}` } });
     try {
       await api('/marketplace/alerts', { method: 'POST', body: JSON.stringify({ productId: product.id, targetPrice: Math.round(product.price * 0.9) }) });
       flash(c.saved);
