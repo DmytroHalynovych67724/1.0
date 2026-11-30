@@ -1,10 +1,15 @@
 import {
+  createPath,
+  Link,
   Navigate,
+  Outlet,
   RouterProvider,
+  useLocation,
   createBrowserRouter,
   createHashRouter,
 } from 'react-router-dom';
 import { isStaticDemo } from './api';
+import { useStore } from './store';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
@@ -21,6 +26,22 @@ import Account from './pages/Account';
 import Sell from './pages/Sell';
 import Games from './pages/Games';
 import GamesHub from './pages/GamesHub';
+
+function AccountGate() {
+  const { user, restoringSession, language, t } = useStore();
+  const location = useLocation();
+  const state = { from: createPath(location) };
+  if (user) return <Outlet />;
+  if (restoringSession) {
+    const message = {
+      pl: 'Sprawdzamy sesję…',
+      uk: 'Перевіряємо сесію…',
+      en: 'Checking your session…',
+    }[language];
+    return <div className="shell empty-panel"><p role="status">{message}</p><Link className="quiet-button" to="/auth" replace state={state}>{t('login')}</Link></div>;
+  }
+  return <Navigate to="/auth" replace state={state} />;
+}
 
 const routes = [
   {
@@ -41,9 +62,14 @@ const routes = [
       { path: 'games/tictactoe', element: <Games game="tictactoe" /> },
       { path: 'cart', element: <Cart /> },
       { path: 'auth', element: <Auth /> },
-      { path: 'account', element: <Account /> },
-      { path: 'sell', element: <Sell /> },
-      { path: 'trade-in', element: <TradeIn /> },
+      {
+        element: <AccountGate />,
+        children: [
+          { path: 'account', element: <Account /> },
+          { path: 'sell', element: <Sell /> },
+          { path: 'trade-in', element: <TradeIn /> },
+        ],
+      },
       { path: 'guides', element: <Guides /> },
       { path: 'index.html', element: <Navigate to="/" replace /> },
       { path: 'product.html', element: <Navigate to="/catalog" replace /> },

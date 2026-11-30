@@ -1,5 +1,5 @@
 import { requestWithTimeout } from './requestTimeout.mjs';
-import { safeStorage } from './browserStorage.mjs';
+import { clearStoredSession, safeStorage } from './browserStorage.mjs';
 
 const apiErrorCopy = {
   REQUEST_TIMEOUT: { pl: "Serwer nie odpowiedział na czas. Spróbuj ponownie.", uk: "Сервер не відповів вчасно. Спробуй ще раз.", en: "The server took too long to respond. Try again." },
@@ -254,7 +254,8 @@ async function staticDemoApi(path, options) {
 export async function api(path, options = {}) {
   if (isStaticDemo) return staticDemoApi(path, options);
 
-  const token = safeStorage.getItem('nashary-token');
+  const credentialsRequest = path === '/auth/login' || path === '/auth/register';
+  const token = credentialsRequest ? null : safeStorage.getItem('nashary-token');
   const headers = new Headers(options.headers || {});
   if (token) headers.set('authorization', `Bearer ${token}`);
   if (options.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
@@ -269,9 +270,7 @@ export async function api(path, options = {}) {
   }
   if (response.ok && response.status !== 204 && payload === null) throw new ApiError(undefined, response.status, 'INVALID_RESPONSE');
   if (!response.ok) {
-    if (response.status === 401 && token) {
-      safeStorage.removeItem('nashary-token');
-      safeStorage.removeItem('nashary-user');
+    if (response.status === 401 && clearStoredSession(token)) {
       window.dispatchEvent(new CustomEvent('nashary:auth-expired'));
     }
     throw new ApiError(

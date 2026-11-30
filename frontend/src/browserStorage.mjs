@@ -67,6 +67,13 @@ export function createSafeStorage({ local = () => globalThis.localStorage, sessi
 }
 
 export const safeStorage = createSafeStorage();
+export function clearStoredSession(expectedToken, storage = safeStorage) {
+  if (!expectedToken || storage.getItem('nashary-token') !== expectedToken) return false;
+  storage.removeItem('nashary-token');
+  storage.removeItem('nashary-user');
+  return true;
+}
+
 export const safeSessionStorage = createSafeStorage({ local: () => globalThis.sessionStorage, session: () => null });
 
 export function readJson(key, fallback) {

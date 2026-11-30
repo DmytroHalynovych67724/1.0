@@ -9,7 +9,7 @@ import SellerInventory from '../components/SellerInventory';
 import { canListNew, initialListingCondition } from '../sellerInventory.mjs';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { createPath, Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, imageUrl } from '../api';
 import { deliveryNames, localized, paymentNames } from '../checkoutOptions';
 import { useStore } from '../store';
@@ -683,7 +683,6 @@ export default function Account() {
   const c = words[language] || words.pl;
   const details = accountCopy[language] || accountCopy.pl;
   const [params, setParams] = useSearchParams();
-  const location = useLocation();
   const requestedTab = params.get('tab');
   const [listings, setListings] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -736,7 +735,6 @@ export default function Account() {
       setReceiptBusy('');
     }
   };
-  if (!user) return <Navigate to="/auth" state={{ from: createPath(location) }} replace />;
   const remove = async (id) => {
     if (!window.confirm(c.deleteConfirm)) return;
     await api(`/products/${id}`, { method: 'DELETE' });

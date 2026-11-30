@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
@@ -37,7 +37,7 @@ const errors = {
 const categories = ['Smartfony', 'Laptopy', 'Tablety', 'Gaming', 'Audio'];
 
 export default function TradeIn() {
-  const { user, language, region, regions, formatPrice } = useStore();
+  const { language, region, regions, formatPrice } = useStore();
   const c = words[language] || words.pl;
   const navigate = useNavigate();
   const [storageLabel, medianLabel, insufficient, insufficientHelp, references, otherGrade, askingNote, pageLead, rangeLabel] = marketCopy[language] || marketCopy.pl;
@@ -50,7 +50,6 @@ export default function TradeIn() {
   const errorCopy = errors[language] || errors.pl;
   const error = errorCopy[currentFailure?.field] || currentFailure?.message;
   useEffect(() => { document.title = `${c.title} — NaShary`; }, [c.title]);
-  if (!user) return <Navigate to="/auth" state={{ from: '/trade-in' }} replace />;
   const currentResult = result?.region === region ? result : null;
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));

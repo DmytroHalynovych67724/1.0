@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api } from './api';
 import { languages, translate } from './i18n';
 import { ownsListing, canBuyListing, ownerCopy } from './listingPolicy.mjs';
-import { safeStorage, readJson as read, compactCart, compactProduct, compactProfile } from './browserStorage.mjs';
+import { safeStorage, readJson as read, compactCart, compactProduct, compactProfile, clearStoredSession } from './browserStorage.mjs';
 
 safeStorage.repair();
 
@@ -34,6 +34,7 @@ export function StoreProvider({ children }) {
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
   );
   const [user, setUser] = useState(() => safeStorage.getItem('nashary-token') ? read('nashary-user', null) : null);
+  const [restoringSession, setRestoringSession] = useState(() => !user && Boolean(safeStorage.getItem('nashary-token')));
   const [cart, setCart] = useState(() => compactCart(read('nashary-react-cart', [])));
   const [favorites, setFavorites] = useState(() => readFavorites());
   const [comparison, setComparison] = useState(() => readComparison());
@@ -70,22 +71,24 @@ export function StoreProvider({ children }) {
     safeStorage.setItem('nashary-theme', theme);
   }, [theme]);
   useEffect(() => {
-    if (!safeStorage.getItem('nashary-token')) return;
-    api('/auth/me')
+    const token = safeStorage.getItem('nashary-token');
+    if (!token) return;
+    const controller = new AbortController();
+    api('/auth/me', { signal: controller.signal })
       .then((profile) => {
+        if (controller.signal.aborted || safeStorage.getItem('nashary-token') !== token) return;
         const currentUser = profile.user || profile;
         setUser(currentUser);
         safeStorage.setItem('nashary-user', JSON.stringify(compactProfile(currentUser)));
       })
       .catch((error) => {
-        if (error.status !== 401 && error.status !== 403) return;
-        safeStorage.removeItem('nashary-token');
-        safeStorage.removeItem('nashary-user');
-        setUser(null);
-      });
+        if (error.status === 403 && clearStoredSession(token)) setUser(null);
+      })
+      .finally(() => { if (!controller.signal.aborted) setRestoringSession(false); });
+    return () => controller.abort();
   }, []);
   useEffect(() => {
-    const expireSession = () => setUser(null);
+    const expireSession = () => { setUser(null); setRestoringSession(false); };
     window.addEventListener('nashary:auth-expired', expireSession);
     return () => window.removeEventListener('nashary:auth-expired', expireSession);
   }, []);
@@ -108,11 +111,13 @@ export function StoreProvider({ children }) {
     safeStorage.setItem('nashary-token', token);
     safeStorage.setItem('nashary-user', JSON.stringify(compactProfile(profile)));
     setUser(profile);
+    setRestoringSession(false);
   };
   const signOut = () => {
     safeStorage.removeItem('nashary-token');
     safeStorage.removeItem('nashary-user');
     setUser(null);
+    setRestoringSession(false);
   };
   const setTheme = (value) => setThemeState(value === 'dark' ? 'dark' : 'light');
   const updateProfile = (profile) => {
@@ -189,6 +194,7 @@ export function StoreProvider({ children }) {
       theme,
       setTheme,
       user,
+      restoringSession,
       updateProfile,
       signIn,
       signOut,
@@ -212,6 +218,7 @@ export function StoreProvider({ children }) {
       region,
       theme,
       user,
+      restoringSession,
       cart,
       favorites,
       comparison,

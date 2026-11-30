@@ -74,3 +74,21 @@ test('compact snapshots reject inline media and tolerate malformed old data', as
   assert.deepEqual(compact.images, ['/photo.jpg']);
   assert.deepEqual(compactProfile({ id: 'u', role: 'admin', canSellNew: true, avatar: 'data:image/png;base64,aaa' }), { id: 'u', role: 'admin', canSellNew: true, avatar: '' });
 });
+
+test('a late response cannot clear a newer stored session', async () => {
+  const { clearStoredSession, createSafeStorage } = await modulePromise;
+  const local = storage();
+  const safe = createSafeStorage({ local: () => local, session: () => null });
+  safe.setItem('nashary-token', 'previous-session');
+  const previous = safe.getItem('nashary-token');
+  safe.setItem('nashary-token', 'current-session');
+  safe.setItem('nashary-user', '{"id":"current-user"}');
+
+  assert.equal(clearStoredSession(previous, safe), false);
+  assert.equal(safe.getItem('nashary-token'), 'current-session');
+  assert.equal(JSON.parse(safe.getItem('nashary-user')).id, 'current-user');
+
+  assert.equal(clearStoredSession('current-session', safe), true);
+  assert.equal(safe.getItem('nashary-token'), null);
+  assert.equal(safe.getItem('nashary-user'), null);
+});
