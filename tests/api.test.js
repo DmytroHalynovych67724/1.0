@@ -1910,3 +1910,15 @@ test('showcase can be extended under the retained main account without recreatin
   assert.equal((await db.prepare('SELECT COUNT(*) AS total FROM users').get()).total,before);
   for(const region of ['ua','eu'])assert.ok(showcaseProducts().some(item=>item.region===region && item.category==='Smartfony' && item.condition==='new'));
 });
+
+test('editing listing details concurrently with a stock change preserves the new stock', async () => {
+  const product = await createProduct({ title: 'Concurrent stock sample', stock: 3 });
+  const { getProduct, updateProduct } = require('../backend/models/products');
+  await Promise.all([
+    updateProduct(product.id, { stock: 2 }),
+    updateProduct(product.id, { title: 'Edited listing title' }),
+  ]);
+  const stored = await getProduct(product.id);
+  assert.equal(stored.title, 'Edited listing title');
+  assert.equal(stored.stock, 2);
+});
