@@ -383,6 +383,33 @@ test('marketplace tools save searches, price watches, trade-ins, reviews and rep
   assert.equal(alert.response.status, 201);
   const alerts = await request('/api/marketplace/alerts', { token: buyer.token });
   assert.equal(alerts.body[0].targetPrice, 2200);
+  assert.equal(alerts.body[0].targetReached, false);
+  const revised = await request('/api/marketplace/alerts', {
+    method: 'POST', token: buyer.token, body: { productId: product.id, targetPrice: 2600.25 },
+  });
+  assert.equal(revised.response.status, 201);
+  assert.equal(revised.body.targetPrice, 2600.25);
+  assert.equal(revised.body.targetReached, true);
+  const invalidWatch = await request('/api/marketplace/alerts', {
+    method: 'POST', token: buyer.token, body: { productId: product.id, targetPrice: -1 },
+  });
+  assert.equal(invalidWatch.response.status, 400);
+  const watchesAfterEdit = await request('/api/marketplace/alerts', { token: buyer.token });
+  assert.equal(watchesAfterEdit.body.length, 1);
+  assert.equal(watchesAfterEdit.body[0].targetPrice, 2600.25);
+  assert.equal(watchesAfterEdit.body[0].targetReached, true);
+  const inactive = await request(`/api/products/${product.id}`, {
+    method: 'PATCH', token: adminToken, body: { status: 'reserved' },
+  });
+  assert.equal(inactive.response.status, 200);
+  const waiting = await request('/api/marketplace/alerts', { token: buyer.token });
+  assert.equal(waiting.body[0].publicListing, true);
+  assert.equal(waiting.body[0].available, false);
+  assert.equal(waiting.body[0].targetReached, false);
+  const active = await request(`/api/products/${product.id}`, {
+    method: 'PATCH', token: adminToken, body: { status: 'active' },
+  });
+  assert.equal(active.response.status, 200);
 
   const valRequest = (body) => request('/api/marketplace/trade-in', {
     method: 'POST', token: buyer.token, body: { category: 'Smartfony', brand: 'Google', model: 'Market Test 25', storage: '256GB', condition: 'good', region: 'pl', ...body },

@@ -83,6 +83,13 @@
 .account-workspace .account-overview article { border: 1px solid var(--line); background: var(--paper); }
 .account-workspace :is(.conversation-list, .chat-thread) { min-width: 0; background: var(--paper); }
 .account-workspace .chat-thread { overflow: hidden; }
+.watch-details { min-width: 0; overflow-wrap: anywhere; }
+.watch-details > .text-button { justify-self: start; padding-inline: 0; font-size: 13px; }
+.watch-target-reached { color: var(--brand); font-size: 13px; font-weight: 700; }
+.watch-target-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 6px; }
+.watch-target-form label { display: grid; min-width: 0; gap: 5px; font-size: 12px; }
+.watch-target-form input { width: min(100%, 150px); min-width: 0; }
+.watch-target-form [role='alert'] { width: 100%; }
 .account-workspace .chat-scroll { overscroll-behavior: contain; }
 .account-workspace .chat-error { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .account-workspace .chat-error p { margin: 0; font-size: 13px; }

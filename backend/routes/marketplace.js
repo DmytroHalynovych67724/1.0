@@ -141,23 +141,44 @@ router.delete(
   })
 );
 
+function priceWatchState(product, targetCents) {
+  const publicListing = isPublicProduct(product) && !product.id.startsWith('demo-');
+  const available = publicListing && product.status === 'active' && product.stock > 0 &&
+    (product.supplyDetails?.availability || 'in_stock') === 'in_stock';
+  return { publicListing, available, targetReached: available && targetCents != null && product.priceCents <= targetCents };
+}
+
 router.get(
   '/alerts',
   requireAuth,
   asyncHandler(async (req, res) => {
     const rows = await getDB()
       .prepare(
-        `SELECT a.*, p.title, p.priceCents, p.oldPriceCents, p.currency, p.images, p.status, p.category
-    FROM product_alerts a JOIN products p ON p.id = a.productId WHERE a.userId = ? AND (p.createdBy IS NULL OR p.createdBy != a.userId) ORDER BY a.createdAt DESC`
+        `SELECT a.*, p.title, p.priceCents, p.oldPriceCents, p.currency, p.images, p.status, p.category,
+           p.condition, p.stock, p.moderationStatus, p.supplyDetails, u.accountStatus AS sellerAccountStatus,
+           CASE WHEN u.role = 'admin' OR u.canSellNew = 1 THEN 1 ELSE 0 END AS sellerCanSellNew
+    FROM product_alerts a JOIN products p ON p.id = a.productId LEFT JOIN users u ON u.id = p.createdBy
+    WHERE a.userId = ? AND (p.createdBy IS NULL OR p.createdBy != a.userId) ORDER BY a.createdAt DESC`
       )
       .all(req.user.id);
     res.json(
       rows.map((row) => ({
-        ...row,
+        id: row.id,
+        userId: row.userId,
+        productId: row.productId,
+        targetPriceCents: row.targetPriceCents,
+        createdAt: row.createdAt,
+        title: row.title,
+        priceCents: row.priceCents,
+        oldPriceCents: row.oldPriceCents,
+        currency: row.currency,
+        category: row.category,
+        status: row.status,
         price: row.priceCents / 100,
         oldPrice: row.oldPriceCents ? row.oldPriceCents / 100 : null,
         targetPrice: row.targetPriceCents ? row.targetPriceCents / 100 : null,
         images: parse(row.images),
+        ...priceWatchState({ ...row, id: row.productId, supplyDetails: parse(row.supplyDetails) }, row.targetPriceCents),
       }))
     );
   })
@@ -169,11 +190,16 @@ router.post(
   asyncHandler(async (req, res) => {
     const productId = clean(req.body?.productId, 100);
     const product = await getProduct(productId);
-    if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+    if (!isPublicProduct(product) || product.isDemo) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Listing is unavailable');
     if (product.sellerId === req.user.id) {
       throw new AppError(403, 'OWN_PRODUCT_ALERT', 'You cannot watch the price of your own listing');
     }
-    const target = Number(req.body?.targetPrice);
+    const raw = req.body?.targetPrice;
+    const target = raw == null ? null : Number(raw);
+    if (target !== null && (!['number', 'string'].includes(typeof raw) || !Number.isFinite(target) || target < 0.01 || target > 10_000_000)) {
+      throw new AppError(400, 'INVALID_TARGET_PRICE', 'Enter a positive target price up to 10000000');
+    }
+    const targetCents = target === null ? null : Math.round(target * 100);
     await getDB()
       .prepare(
         `INSERT INTO product_alerts (id, userId, productId, targetPriceCents, createdAt) VALUES (?, ?, ?, ?, ?)
@@ -183,10 +209,14 @@ router.post(
         uuidv4(),
         req.user.id,
         productId,
-        Number.isFinite(target) && target > 0 ? Math.round(target * 100) : null,
+        targetCents,
         Date.now()
       );
-    res.status(201).json({ ok: true });
+    const priceCents = Math.round(product.price * 100);
+    res.status(201).json({
+      ok: true, price: product.price, targetPrice: targetCents == null ? null : targetCents / 100,
+      ...priceWatchState({ ...product, priceCents }, targetCents),
+    });
   })
 );
 
