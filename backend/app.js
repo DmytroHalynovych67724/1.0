@@ -69,7 +69,11 @@ app.use('/api/', apiLimiter);
 
 app.get('/api/health', (req, res) => {
   const health = { status: 'ok', service: 'na-shary-api' };
-  if (req.query.details === '1') health.database = getDatabaseInfo().provider;
+  if (req.query.details === '1') {
+    health.database = getDatabaseInfo().provider;
+    const commit = process.env.RENDER_GIT_COMMIT;
+    if (/^[a-f0-9]{40}$/i.test(commit || '')) health.commit = commit;
+  }
   res.json(health);
 });
 

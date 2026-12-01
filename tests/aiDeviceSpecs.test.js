@@ -115,6 +115,11 @@ test('AI lookup uses source evidence, keeps existing facts, preserves uncertaint
   assert.equal(result.results[0].specs.charging, '18 W');
   assert.deepEqual(result.results[0].ai.fields, ['charging']);
   assert.equal(result.results[0].ai.evidence.charging.url, 'https://en.wikipedia.org/wiki/Redmi_9');
+  assert.deepEqual(result.results[0].ai.referenceFacts, [
+    { key: 'processor', value: 'Helio G80', quote: 'Processor: Helio G80', url: 'https://en.wikipedia.org/wiki/Redmi_9' },
+    { key: 'charging', value: '18 W', quote: 'Charging: 18 W', url: 'https://en.wikipedia.org/wiki/Redmi_9' },
+  ]);
+  assert.deepEqual(result.results[1].ai.referenceFacts, []);
   assert.equal(result.results[0].matchConfidence, 'fallback');
   assert.equal(result.results[1].ai.status, 'no_source');
   assert.equal(result.results[1].specs.charging, undefined);

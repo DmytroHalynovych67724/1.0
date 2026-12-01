@@ -123,6 +123,27 @@
 .assistant .assistant-panel__header h3 { margin-block: 0 5px; }
 .assistant .assistant-messages-react { overscroll-behavior: contain; scrollbar-gutter: stable; }
 .assistant .assistant-quick-react { scrollbar-width: thin; }
+.assistant-controls { min-width: 0; }
+.assistant-modes { display: flex; gap: 6px; padding: 8px 12px 0; flex-wrap: wrap; }
+.assistant-modes button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+}
+.assistant-modes button[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.assistant-spec-login { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
+.assistant-spec-login p { margin: 0; flex: 1 1 160px; font-size: 13px; }
+.assistant-spec-model { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.assistant-spec-model h4 { margin: 0 0 6px; }
+.assistant-spec-model dl { margin: 0; font-size: 12px; }
+.assistant-spec-model dl > div { padding: 6px 0; border-top: 1px solid var(--line); }
+.assistant-spec-model dt { color: var(--muted); }
+.assistant-spec-model dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.assistant-spec-model dd a { color: var(--brand); text-decoration: underline; white-space: nowrap; }
 .assistant .assistant-bubble--user p { background: var(--brand-solid); color: #fff; }
 .compare-backdrop .comparison-toolbar { border-bottom: 1px solid var(--line); }
 .compare-backdrop .compare-table-wrap { overscroll-behavior: contain; }

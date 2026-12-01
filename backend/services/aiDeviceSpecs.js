@@ -264,6 +264,9 @@ async function lookupAiSpecs(
               : 'ready',
           fields: Object.keys(additions),
           evidence,
+          referenceFacts: Object.entries(extracted.specs).map(([key, value]) => ({
+            key, value, ...extracted.evidence[key],
+          })),
           webSearch: web.status,
           ...(debugSources ? {sourceDiagnostics:web.diagnostics} : {}),
           ...(failureReason ? { failureReason } : {}),
