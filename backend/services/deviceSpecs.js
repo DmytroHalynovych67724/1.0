@@ -175,7 +175,7 @@ function labelledWikiField(wikitext, names, query) {
 }
 
 function requestedDeviceIdentity(query, fallbackTitle) {
-  const brands = ['Samsung', 'Apple', 'Xiaomi', 'Google', 'OnePlus', 'Motorola', 'Huawei', 'Honor', 'Nothing', 'Sony', 'Nokia', 'Realme', 'Oppo', 'Vivo', 'Asus', 'Lenovo', 'HP', 'Dell', 'Acer', 'MSI', 'Microsoft', 'LG', 'Nintendo', 'Canon', 'Nikon', 'Fujifilm', 'Logitech'];
+  const brands = ['Samsung', 'Apple', 'Xiaomi', 'Google', 'OnePlus', 'Motorola', 'Huawei', 'Honor', 'Nothing', 'Sony', 'Sharp', 'Nokia', 'Realme', 'Oppo', 'Vivo', 'Asus', 'Lenovo', 'HP', 'Dell', 'Acer', 'MSI', 'Microsoft', 'LG', 'Nintendo', 'Canon', 'Nikon', 'Fujifilm', 'Logitech'];
   const brand = brands.find((item) => normalize(query).includes(normalize(item))) || fallbackTitle.split(' ')[0];
   const model = String(query)
     .replace(new RegExp(brand, 'i'), '')

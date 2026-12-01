@@ -144,3 +144,27 @@ test('missing exact configuration sources use one bounded retailer fallback',asy
   }});
   assert.equal(calls,2);assert.equal(result.status,'ready');assert.equal(result.sources[0].commercial,true);
 });
+
+test('official Sharp pages are accepted for the exact AQUOS R8s variant', () => {
+  const aim = { brand: 'Sharp', model: 'AQUOS R8s' };
+  const shared = 'Snapdragon 8 Gen 2 processor, 4570 mAh battery capacity, 8 GB RAM and 256 GB storage.';
+  const results = referenceResults({ results: [
+    { title: 'AQUOS R8s | SHARP Taiwan', url: 'https://tw.sharp/products/aquos-r8s', content: shared },
+    { title: 'AQUOS R8s Pro | SHARP Taiwan', url: 'https://tw.sharp/products/aquos-r8s-pro', content: shared },
+    { title: 'AQUOS R8s | SHARP Taiwan', url: 'https://tw.sharp.example.test/products/aquos-r8s', content: shared },
+  ] }, aim);
+  assert.deepEqual(results.map(({ url, official }) => [url, official]), [['https://tw.sharp/products/aquos-r8s', true]]);
+  assert.equal(safeReferenceUrl('https://aquosmobile.sharp.com.tw/product/specs')?.hostname, 'aquosmobile.sharp.com.tw');
+});
+
+test('retailer URL record delimiters do not disqualify an exact model and SKU in the title', () => {
+  const laptop = { brand: 'Acer', model: 'Nitro 5', productCode: 'AN515-58-58GJ' };
+  const page = {
+    title: 'Acer Nitro 5 AN515-58-58GJ',
+    url: 'https://www.mironet.cz/acer-nitro-5-an5155858gj-cerna-bez-os%2Bdp608623/',
+    content: 'Processor Intel Core i5-12450H. RAM 16 GB. SSD 1 TB. NVIDIA RTX 4050. 15.6-inch display.',
+  };
+  assert.equal(referenceResults({ results: [page] }, laptop)[0]?.commercial, true);
+  assert.equal(referenceResults({ results: [{ ...page, title: 'Acer Nitro 5 Pro AN515-58-58GJ' }] }, laptop).length, 0);
+  assert.equal(referenceResults({ results: [page] }, { ...laptop, productCode: 'AN515-58' }).length, 0);
+});

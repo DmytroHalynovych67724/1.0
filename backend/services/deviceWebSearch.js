@@ -1,4 +1,4 @@
-const { normalizeProductCode, referenceMatchesCode } = require('./deviceProductCode');
+const { hasProductCode, normalizeProductCode, referenceMatchesCode } = require('./deviceProductCode');
 const { fetchReferencePage } = require('./deviceReferencePage');
 const { technicalCoverage } = require('./deviceSourceText');
 const { isIP } = require('node:net');
@@ -6,7 +6,7 @@ const { wikipediaTitleCompatible, modelCompatible } = require('./deviceSpecs');
 
 const CACHE = new Map();
 const PENDING = new Map();
-const OFFICIAL_DOMAINS = ['apple.com','samsung.com','samsungmobilepress.com','mi.com','xiaomi.com','oneplus.com','oneplus.cn','realme.com','oppo.com','vivo.com','honor.com','huawei.com','motorola.com','sony.com','playstation.com','xbox.com','nintendo.com','lenovo.com','asus.com','acer.com','msi.com','gigabyte.com','razer.com','frame.work','dell.com','hp.com','microsoft.com','store.google.com','nothing.tech','fairphone.com','tecno-mobile.com','infinixmobility.com'];
+const OFFICIAL_DOMAINS = ['apple.com','samsung.com','samsungmobilepress.com','mi.com','xiaomi.com','oneplus.com','oneplus.cn','realme.com','oppo.com','vivo.com','honor.com','huawei.com','motorola.com','sony.com','playstation.com','xbox.com','nintendo.com','lenovo.com','asus.com','acer.com','msi.com','gigabyte.com','razer.com','frame.work','dell.com','hp.com','microsoft.com','store.google.com','nothing.tech','fairphone.com','tecno-mobile.com','infinixmobility.com','tw.sharp','sharp.com.tw'];
 const DIRECTORY_DOMAINS = ['gsmarena.com','notebookcheck.net','nanoreview.net','wikipedia.org'];
 const MERCHANT_DOMAINS = ['alza.cz','alza.sk','mironet.cz','tonerpartner.cz','datart.cz','morele.net','x-kom.pl','komputronik.pl','rozetka.com.ua','brain.com.ua','telemart.ua','moyo.ua','comfy.ua','foxtrot.com.ua','currys.co.uk','notebooksbilliger.de','cyberport.de','alternate.de','bhphotovideo.com','arukereso.hu','heureka.cz','acer-shop.sk'];
 const CORE_DOMAINS = [...OFFICIAL_DOMAINS, ...DIRECTORY_DOMAINS];
@@ -39,7 +39,10 @@ function referenceResults(payload, { brand, model, productCode = '' }) {
     if (!productCode && (!wikipediaTitleCompatible(query, identity) || !modelCompatible(query, brand, identity))) return [];
     const text = typeof result.raw_content === 'string' && result.raw_content.trim() ? result.raw_content : result.content;
     if (typeof text !== 'string' || text.trim().length < 60) return [];
-    if (productCode && (!referenceMatchesCode({title,url:url.href,text},productCode) || (!modelCompatible(query,brand,identity) && !modelCompatible(query,brand,`${identity} ${text.slice(0,2000)}`)))) return [];
+    // An exact model and SKU in the title outweigh punctuation in a retailer's URL.
+    const exactTitle = productCode && hasProductCode(title, productCode) && modelCompatible(query, brand, title);
+    if (productCode && (!referenceMatchesCode({ title, url: url.href, text }, productCode) ||
+        (!exactTitle && !modelCompatible(query, brand, identity) && !modelCompatible(query, brand, `${identity} ${text.slice(0, 2000)}`)))) return [];
     seen.add(url.href);
     return [{ title, url: url.href, text: text.slice(0,60000), ...(commercial ? {commercial:true} : {}), official: OFFICIAL_DOMAINS.some(domain=>under(url.hostname,domain)) }];
   }).sort((a,b)=>sourceQuality(b)-sourceQuality(a)).filter(source => {
