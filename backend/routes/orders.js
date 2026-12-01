@@ -1,5 +1,7 @@
 const { listSales, changeSale, saveShipment } = require('../models/sales');
 const express = require('express');
+const { getDatabaseInfo } = require('../db');
+const { listInPostSandboxLockers } = require('../services/inpostSandbox');
 const { createOrder, getOrder, listOrders, updateOrderStatus } = require('../models/orders');
 const { requireAdmin, requireAuth } = require('../middleware/auth');
 const { AppError, asyncHandler } = require('../utils/errors');
@@ -9,10 +11,32 @@ const { validateOrder, validatePagination } = require('../utils/validation');
 const router = express.Router();
 
 router.get('/options', (req, res) => {
-  res.json(publicFulfillmentOptions(req.query.region));
+  const options = publicFulfillmentOptions(req.query.region);
+  res.json({ ...options, ...(options.region === 'pl' && inPostSandboxEnabled() ? { inPostSandbox: true } : {}) });
 });
 
+function inPostSandboxEnabled() {
+  return process.env.INPOST_SANDBOX_ENABLED === 'true' &&
+    ['test', 'development'].includes(process.env.NODE_ENV) && getDatabaseInfo().provider === 'sqlite';
+}
+
 router.use(requireAuth);
+
+router.get('/inpost-sandbox/points', asyncHandler(async (req, res) => {
+  if (!inPostSandboxEnabled()) throw new AppError(404, 'NOT_FOUND', 'Test point directory is disabled');
+  const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+  if (!/^[\p{L}][\p{L} .'-]{1,79}$/u.test(city)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Enter a city name');
+  }
+  const lookup = req.app.locals.inPostSandboxLookup || listInPostSandboxLockers;
+  let points;
+  try {
+    points = await lookup(city);
+  } catch {
+    throw new AppError(502, 'INPOST_SANDBOX_UNAVAILABLE', 'Test point directory is temporarily unavailable');
+  }
+  res.json({ points });
+}));
 
 router.get(
   '/',

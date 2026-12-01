@@ -1,5 +1,25 @@
-function createStripeSandboxCheckout({ apiKey, returnUrl, fetchImpl = global.fetch }) {
+function createStripeSandboxTransport(apiKey, fetchImpl) {
   if (!/^sk_test_\S+$/.test(apiKey || '')) throw new Error('Stripe sandbox requires a test key');
+  return async (resource, key, body) => {
+    const response = await fetchImpl('https://api.stripe.com/v1/' + resource, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer ' + apiKey,
+        'idempotency-key': key,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body,
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+    });
+    if (!response.ok) throw new Error('Stripe sandbox rejected the request');
+    return response.json();
+  };
+}
+
+function createStripeSandboxCheckout({ apiKey, returnUrl, storeId, fetchImpl = global.fetch }) {
+  const post = createStripeSandboxTransport(apiKey, fetchImpl);
+  if (!storeId) throw new Error('Stripe sandbox requires a configured store');
   const accountUrl = new URL(returnUrl);
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(accountUrl.hostname);
   if (accountUrl.username || accountUrl.password ||
@@ -16,7 +36,7 @@ function createStripeSandboxCheckout({ apiKey, returnUrl, fetchImpl = global.fet
     const owner = items?.[0]?.sellerId;
     if (typeof id !== 'string' || !/^[\w-]{1,80}$/.test(id) || status !== 'created' ||
         region !== 'pl' || currency !== 'PLN' || !Number.isSafeInteger(totalCents) || totalCents <= 0 ||
-        !Array.isArray(items) || !owner ||
+        !Array.isArray(items) || owner !== storeId ||
         items.some(item => item?.sellerId !== owner || item.sellerType !== 'store' || item.condition !== 'new')) {
       throw new Error('Order is not eligible for Stripe sandbox');
     }
@@ -34,19 +54,7 @@ function createStripeSandboxCheckout({ apiKey, returnUrl, fetchImpl = global.fet
     });
     for (const method of ['card', 'blik', 'p24']) body.append('payment_method_types[]', method);
 
-    const response = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer ' + apiKey,
-        'idempotency-key': 'nashary-test-checkout:' + id,
-        'content-type': 'application/x-www-form-urlencoded',
-      },
-      body,
-      signal: AbortSignal.timeout(10000),
-      redirect: 'error',
-    });
-    if (!response.ok) throw new Error('Stripe sandbox refused Checkout session');
-    const data = await response.json();
+    const data = await post('checkout/sessions', 'nashary-test-checkout:' + id, body);
     if (data?.livemode !== false || !/^cs_test_\w+$/.test(data.id || '') || typeof data.url !== 'string') {
       throw new Error('Stripe returned an invalid test session');
     }
@@ -79,4 +87,30 @@ function applyVerifiedStripeSandboxEvent(payment, event) {
   return payment;
 }
 
-module.exports = { createStripeSandboxCheckout, applyVerifiedStripeSandboxEvent };
+function createStripeSandboxRefund({ apiKey, fetchImpl = global.fetch }) {
+  const post = createStripeSandboxTransport(apiKey, fetchImpl);
+  return async (payment, { id, amountCents, alreadyRefundedCents }) => {
+    if (payment.status !== 'paid' || !/^pi_\w+$/.test(payment.paymentIntentId || '') ||
+        typeof id !== 'string' || !/^[\w-]{1,80}$/.test(id) ||
+        !Number.isSafeInteger(amountCents) || amountCents < 1 ||
+        !Number.isSafeInteger(alreadyRefundedCents) || alreadyRefundedCents < 0 ||
+        !Number.isSafeInteger(payment.totalCents) || amountCents > payment.totalCents - alreadyRefundedCents) {
+      throw new Error('Payment is not eligible for this Stripe sandbox refund');
+    }
+
+    const body = new URLSearchParams({
+      payment_intent: payment.paymentIntentId,
+      amount: String(amountCents),
+      'metadata[orderId]': payment.orderId,
+    });
+    const data = await post('refunds', 'nashary-test-refund:' + payment.paymentIntentId + ':' + id, body);
+    if (!/^re_\w+$/.test(data?.id || '') || data.payment_intent !== payment.paymentIntentId ||
+        data.amount !== amountCents || data.currency !== 'pln' ||
+        !['pending', 'succeeded', 'failed', 'canceled', 'requires_action'].includes(data.status)) {
+      throw new Error('Stripe returned an invalid sandbox refund');
+    }
+    return { id: data.id, amountCents: data.amount, status: data.status };
+  };
+}
+
+module.exports = { createStripeSandboxCheckout, applyVerifiedStripeSandboxEvent, createStripeSandboxRefund };

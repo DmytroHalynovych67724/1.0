@@ -10,7 +10,7 @@ const order = {
 test('Stripe sandbox uses the final server amount in grosz and stable retry identity', async () => {
   const keys = [];
   const checkout = createStripeSandboxCheckout({
-    apiKey: 'sk_test_local', returnUrl: 'https://market.example/1.0/account?tab=orders',
+    apiKey: 'sk_test_local', storeId: 'shop', returnUrl: 'https://market.example/1.0/account?tab=orders',
     fetchImpl: async (url, options) => {
       assert.equal(url, 'https://api.stripe.com/v1/checkout/sessions');
       assert.equal(options.redirect, 'error');
@@ -34,17 +34,18 @@ test('Stripe sandbox uses the final server amount in grosz and stable retry iden
 test('Stripe sandbox limits eligibility and refuses live keys and live responses', async () => {
   const returnUrl = 'http://localhost:5173/account';
   assert.throws(() => createStripeSandboxCheckout({ apiKey: 'sk_live_local', returnUrl }), /test key/);
-  const local = createStripeSandboxCheckout({ apiKey: 'sk_test_local', returnUrl, fetchImpl: async () => assert.fail('Unexpected payment request') });
+  const local = createStripeSandboxCheckout({ apiKey: 'sk_test_local', storeId: 'shop', returnUrl, fetchImpl: async () => assert.fail('Unexpected payment request') });
   for (const changes of [
     { region: 'ua', currency: 'UAH' }, { totalCents: -1 }, { status: 'cancelled' },
     { items: [{ ...order.items[0], condition: 'used' }] },
     { items: [order.items[0], { ...order.items[0], sellerId: 'another' }] },
+    { items: [{ ...order.items[0], sellerId: 'approved-third-party' }] },
   ]) {
     await assert.rejects(() => local({ ...order, ...changes }), /not eligible/);
   }
 
   const live = createStripeSandboxCheckout({
-    apiKey: 'sk_test_local', returnUrl,
+    apiKey: 'sk_test_local', storeId: 'shop', returnUrl,
     fetchImpl: async () => Response.json({ id: 'cs_live_response', livemode: true, url: 'https://checkout.stripe.com/pay' }),
   });
   await assert.rejects(() => live(order), /invalid test session/);
@@ -68,4 +69,26 @@ test('Stripe sandbox advances only the matching test payment and does not undo a
   assert.equal(applyVerifiedStripeSandboxEvent(paid, successful), paid);
   assert.equal(applyVerifiedStripeSandboxEvent(paid, event('checkout.session.expired')), paid);
   assert.deepEqual(applyVerifiedStripeSandboxEvent(payment, event('checkout.session.async_payment_failed')), { ...payment, status: 'failed' });
+});
+
+test('Stripe sandbox refund sends only a bounded server refund amount with a stable retry key', async () => {
+  const { createStripeSandboxRefund } = require('../backend/services/stripeSandbox');
+  const payment = { orderId: order.id, paymentIntentId: 'pi_test', totalCents: 159950, status: 'paid' };
+  const keys = [];
+  const refund = createStripeSandboxRefund({
+    apiKey: 'sk_test_local', fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://api.stripe.com/v1/refunds');
+      assert.equal(options.body.get('payment_intent'), 'pi_test');
+      assert.equal(options.body.get('amount'), '5000');
+      keys.push(options.headers['idempotency-key']);
+      return Response.json({ id: 're_test', payment_intent: 'pi_test', amount: 5000, currency: 'pln', status: 'pending' });
+    },
+  });
+  assert.throws(() => createStripeSandboxRefund({ apiKey: 'sk_live_local' }), /test key/);
+  const request = { id: 'refund-request-1', amountCents: 5000, alreadyRefundedCents: 0 };
+  await assert.rejects(() => refund(payment, { ...request, alreadyRefundedCents: 157000 }), /not eligible/);
+  const expected = { id: 're_test', amountCents: 5000, status: 'pending' };
+  assert.deepEqual(await refund(payment, request), expected);
+  assert.deepEqual(await refund(payment, request), expected);
+  assert.equal(keys[0], keys[1]);
 });

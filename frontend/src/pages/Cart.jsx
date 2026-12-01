@@ -1,3 +1,4 @@
+import InPostSandboxPoints from '../components/InPostSandboxPoints';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
@@ -245,6 +246,10 @@ export default function Cart() {
             </div>
 
             {selectedDelivery?.kind === 'point' && <div className="form-grid-react checkout-address"><label>{c.city}<input required autoComplete="address-level2" value={checkout.city} onChange={change('city')} /></label><label>{c.point}<input required placeholder={c.pointPlaceholder} value={checkout.deliveryPoint} onChange={change('deliveryPoint')} /></label></div>}
+            {fulfillment.inPostSandbox && selectedDelivery?.id === 'inpost_locker' && <InPostSandboxPoints
+              key={checkout.city.trim()} city={checkout.city} point={checkout.deliveryPoint} language={language}
+              onChoose={(code) => setCheckout(value => ({ ...value, deliveryPoint: code }))}
+            />}
             {selectedDelivery?.kind === 'courier' && <div className="form-grid-react checkout-address">
               <label className="span-2">{c.address}<input required autoComplete="street-address" value={checkout.address} onChange={change('address')} /></label>
               <label>{c.city}<input required autoComplete="address-level2" value={checkout.city} onChange={change('city')} /></label>

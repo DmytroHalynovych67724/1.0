@@ -2022,3 +2022,27 @@ test('stock history records intake, corrections, order debit and one cancellatio
   assert.deepEqual(next.body.items.map(row => row.reason), ['adjustment', 'intake']);
   assert.equal(next.body.nextBefore, null);
 });
+
+test('InPost test-only point lookup requires sign-in and an explicit Poland sandbox', async () => {
+  const account = await registerAndLogin('inpost-qa');
+  const flag = process.env.INPOST_SANDBOX_ENABLED;
+  const url = '/api/orders/inpost-sandbox/points?city=Warszawa';
+  app.locals.inPostSandboxLookup = async city => {
+    assert.equal(city, 'Warszawa');
+    return [{ code: 'WAW01M', address: 'Example 1, Warszawa' }];
+  };
+  try {
+    delete process.env.INPOST_SANDBOX_ENABLED;
+    assert.equal((await request(url, { token: account.token })).response.status, 404);
+    process.env.INPOST_SANDBOX_ENABLED = 'true';
+    assert.equal((await request('/api/orders/options?region=pl')).body.inPostSandbox, true);
+    assert.equal((await request('/api/orders/options?region=ua')).body.inPostSandbox, undefined);
+    assert.equal((await request(url)).response.status, 401);
+    assert.equal((await request('/api/orders/inpost-sandbox/points?city=12', { token: account.token })).response.status, 400);
+    assert.deepEqual((await request(url, { token: account.token })).body.points, [{ code: 'WAW01M', address: 'Example 1, Warszawa' }]);
+  } finally {
+    if (flag === undefined) delete process.env.INPOST_SANDBOX_ENABLED;
+    else process.env.INPOST_SANDBOX_ENABLED = flag;
+    delete app.locals.inPostSandboxLookup;
+  }
+});
