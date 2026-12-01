@@ -9,7 +9,7 @@ test('inventory audit follows write guard and keeps different owners, markets an
     { ...product, id: 'active' },
     duplicate,
     { ...duplicate, id: 'sold', status: 'sold' },
-    { ...duplicate, id: 'used', condition: 'used' },
+    { ...duplicate, id: 'used', condition: 'used', images: JSON.stringify(['data:image/png;base64,AAAA']) },
     { ...duplicate, id: 'other-owner', createdBy: 'other-seller' },
     { ...duplicate, id: 'other-market', region: 'ua' },
     { ...duplicate, id: 'other-batch', supplyDetails: '{"sku":"AB9","batch":"LOTE-2"}' },
@@ -19,6 +19,8 @@ test('inventory audit follows write guard and keeps different owners, markets an
   assert.deepEqual(report.inventoryConflicts, [['active', 'draft']]);
   assert.deepEqual(report.missingModel, ['missing']);
   assert.deepEqual(report.missingImages, ['missing']);
+  assert.equal(report.embeddedPhotos, 1);
+  assert.equal(report.embeddedPhotoTextBytes, Buffer.byteLength('data:image/png;base64,AAAA'));
   assert.deepEqual(report.missingNewSku, ['missing']);
   assert.deepEqual(report.missingLaptopProductCode, ['missing']);
   assert.deepEqual(report.invalidJson, ['missing']);

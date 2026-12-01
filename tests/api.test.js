@@ -1878,6 +1878,12 @@ test('managed showcase fills every category with ordinary demo accounts and cann
     const categories=new Set(response.body.map(item=>item.category));
     assert.ok(['Smartfony','Laptopy','Tablety','Gaming','Audio','Monitory','Foto','Akcesoria'].every(category=>categories.has(category)));
   }
+  const polishShowcase = await request('/api/products?region=pl&view=cards&limit=48');
+  const extraExamples = ['macbook-air-m2', 'sony-headphones', 'ps5-slim', 'switch-oled', 'monitor-lg', 'pl-keychron'];
+  for (const id of extraExamples) {
+    const listing = polishShowcase.body.items.find(item => item.id === 'demo-showcase-' + id);
+    assert.ok(listing?.isDemo && listing.images.length, id);
+  }
   const id=showcaseProducts()[0].id;
   const buyer=await registerAndLogin('showcase-buyer');
   const order=await request('/api/orders',{method:'POST',token:buyer.token,body:{items:[{id,qty:1}]}});
@@ -1984,4 +1990,35 @@ test('email changes and expiry invalidate outstanding verification links', async
   } finally {
     delete app.locals.sendAccountEmail;
   }
+});
+
+test('stock history records intake, corrections, order debit and one cancellation credit', async () => {
+  const product = await createProduct({ title: 'Inventory movement phone', condition: 'new', stock: 5 });
+  const buyer = await registerAndLogin('inventory-buyer');
+  const historyUrl = '/api/products/' + product.id + '/inventory';
+  assert.equal((await request(historyUrl, { token: buyer.token })).response.status, 403);
+  const edit = (body) => request('/api/products/' + product.id, { method: 'PATCH', token: adminToken, body });
+  assert.equal((await edit({ stock: 7 })).response.status, 200);
+  assert.equal((await edit({ title: 'Inventory movement updated' })).response.status, 200);
+
+  const order = await request('/api/orders', { method: 'POST', token: buyer.token, body: { items: [{ id: product.id, qty: 2 }] } });
+  assert.equal(order.response.status, 201);
+  const cancel = () => request('/api/orders/' + order.body.id + '/status', { method: 'PATCH', token: adminToken, body: { status: 'cancelled' } });
+  assert.equal((await cancel()).response.status, 200);
+  assert.equal((await cancel()).response.status, 409);
+
+  const history = await request(historyUrl, { token: adminToken });
+  assert.equal(history.response.status, 200);
+  assert.deepEqual(history.body.items.map(({ reason, delta, stock, orderId }) => [reason, delta, stock, orderId]), [
+    ['cancellation', 2, 7, order.body.id],
+    ['sale', -2, 5, order.body.id],
+    ['adjustment', 2, 7, null],
+    ['intake', 5, 5, null],
+  ]);
+  const first = await request(historyUrl + '?limit=2', { token: adminToken });
+  assert.equal(first.body.items.length, 2);
+  assert.equal((await edit({ stock: 8 })).response.status, 200);
+  const next = await request(historyUrl + '?limit=2&before=' + first.body.nextBefore, { token: adminToken });
+  assert.deepEqual(next.body.items.map(row => row.reason), ['adjustment', 'intake']);
+  assert.equal(next.body.nextBefore, null);
 });

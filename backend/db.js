@@ -117,7 +117,8 @@ async function migrateProducts(database) {
     )
     .run();
   await database.prepare("UPDATE products SET brand = '' WHERE brand IS NULL").run();
-  await database.prepare('UPDATE products SET stock = 1 WHERE stock IS NULL OR stock < 0').run();
+  await addColumnIfMissing(database, 'products', 'stockOrderId', 'TEXT');
+  await database.prepare('UPDATE products SET stock = 1, stockOrderId = NULL WHERE stock IS NULL OR stock < 0').run();
   await database
     .prepare(
       "UPDATE products SET seller = 'NaShary Store' WHERE seller IS NULL OR TRIM(seller) = ''"
@@ -180,6 +181,40 @@ async function migrateProducts(database) {
     CREATE INDEX IF NOT EXISTS idx_products_condition ON products(condition);
     CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
     CREATE INDEX IF NOT EXISTS idx_products_region_created ON products(region, createdAt DESC);
+  `);
+}
+
+async function migrateInventoryMovements(database) {
+  await database.exec(`
+    CREATE TABLE IF NOT EXISTS inventory_movements (
+      id INTEGER PRIMARY KEY,
+      productId TEXT NOT NULL,
+      reason TEXT NOT NULL CHECK (reason IN ('intake', 'adjustment', 'sale', 'cancellation')),
+      delta INTEGER NOT NULL CHECK (delta <> 0),
+      stock INTEGER NOT NULL CHECK (stock >= 0),
+      orderId TEXT,
+      createdAt INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_inventory_movements_product ON inventory_movements(productId, id DESC);
+
+    CREATE TRIGGER IF NOT EXISTS stock_movement_intake
+    AFTER INSERT ON products
+    WHEN NEW.stock > 0 AND NEW.id NOT LIKE 'demo-%'
+    BEGIN
+      INSERT INTO inventory_movements (productId, reason, delta, stock, orderId, createdAt)
+      VALUES (NEW.id, 'intake', NEW.stock, NEW.stock, NULL, NEW.createdAt);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS stock_movement_change
+    AFTER UPDATE OF stock ON products
+    WHEN OLD.stock <> NEW.stock AND NEW.id NOT LIKE 'demo-%'
+    BEGIN
+      INSERT INTO inventory_movements (productId, reason, delta, stock, orderId, createdAt)
+      VALUES (NEW.id, CASE WHEN NEW.stockOrderId IS NULL THEN 'adjustment'
+                           WHEN NEW.stock < OLD.stock THEN 'sale' ELSE 'cancellation' END,
+              NEW.stock - OLD.stock, NEW.stock, NEW.stockOrderId,
+              CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+    END;
   `);
 }
 
@@ -780,6 +815,7 @@ async function initDB() {
 
     await migrateUsers(db);
     await migrateProducts(db);
+    await migrateInventoryMovements(db);
     await migrateOrders(db);
     await migrateSellerSales(db);
     await migratePromotions(db);

@@ -27,7 +27,7 @@ async function transition(db,order,row,status,changedBy,legacyAdmin=false) {
   if (!changed.changes) throw new AppError(409,'INVALID_STATUS_TRANSITION','Sale status has already changed');
   if (status === 'cancelled') for (const item of sellerItems(order,row.sellerId)) {
     if (!Number.isInteger(item.qty) || item.qty <= 0) throw new AppError(409,'INVALID_ORDER_ITEMS','Cannot restore invalid quantities');
-    await db.prepare('UPDATE products SET stock=stock+?,updatedAt=? WHERE id=?').run(item.qty,now,item.productId || item.id);
+    await db.prepare('UPDATE products SET stock=stock+?,stockOrderId=?,updatedAt=? WHERE id=?').run(item.qty,order.id,now,item.productId || item.id);
   }
   await db.prepare('INSERT INTO fulfillment_history (id,orderId,sellerId,status,changedBy,createdAt) VALUES (?,?,?,?,?,?)').run(uuidv4(),order.id,row.sellerId,status,changedBy,now);
 }

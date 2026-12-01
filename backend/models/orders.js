@@ -326,17 +326,18 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
 
     shippingCents = Math.max(0, shippingCents);
     totalCents = subtotalCents - discountCents + shippingCents - shippingDiscountCents;
+    const id = uuidv4();
 
     for (const item of items) {
       const result = await db
         .prepare(
           `
         UPDATE products
-        SET stock = stock - ?, updatedAt = ?
+        SET stock = stock - ?, stockOrderId = ?, updatedAt = ?
         WHERE id = ? AND stock >= ?
       `
         )
-        .run(item.qty, Date.now(), item.id, item.qty);
+        .run(item.qty, id, Date.now(), item.id, item.qty);
       if (!result.changes) {
         throw new AppError(409, 'INSUFFICIENT_STOCK', 'Product stock changed during checkout');
       }
@@ -349,7 +350,6 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
         .run(Date.now(), item.acceptedOfferId);
     }
 
-    const id = uuidv4();
     const createdAt = Date.now();
     await db
       .prepare(

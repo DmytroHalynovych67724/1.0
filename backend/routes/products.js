@@ -10,7 +10,8 @@ const {
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { isPublicProduct } = require('../utils/catalog');
 const { AppError, asyncHandler } = require('../utils/errors');
-const { REGIONS, validateProduct } = require('../utils/validation');
+const { REGIONS, validatePagination, validateProduct } = require('../utils/validation');
+const { getDB } = require('../db');
 const { optionalQueryString, productFilters } = require('../utils/productFilters');
 
 const { prepareCatalogImport } = require('../utils/catalogImport');
@@ -173,6 +174,19 @@ const requireProductManager = asyncHandler(async (req, _res, next) => {
   }
   next();
 });
+
+router.get('/:id/inventory', requireAuth, requireProductManager, asyncHandler(async (req, res) => {
+  const { limit } = validatePagination({ limit: req.query.limit });
+  const before = req.query.before === undefined ? null : Number(req.query.before);
+  if (before !== null && (!Number.isSafeInteger(before) || before < 1)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid inventory cursor');
+  }
+  const items = await getDB().prepare(`
+    SELECT id, reason, delta, stock, orderId, createdAt FROM inventory_movements
+    WHERE productId = ? AND id < COALESCE(?, 9223372036854775807) ORDER BY id DESC LIMIT ?
+  `).all(req.params.id, before, limit + 1);
+  res.json({ items: items.slice(0, limit), nextBefore: items.length > limit ? items[limit - 1].id : null });
+}));
 
 async function handleUpdate(req, res) {
   const existing = await getProduct(req.params.id);

@@ -12,7 +12,11 @@ function showcaseProducts() {
     const item = choices.find(value=>!old.has(value.id));
     if (item) selected.push(item);
   }
-  for (const id of ['demo-iphone-15-used-blue','demo-iphone-15-used-black']) {
+  const additionalPolishExamples = [
+    'demo-iphone-15-used-blue', 'demo-iphone-15-used-black', 'demo-macbook-air-m2',
+    'demo-sony-headphones', 'demo-ps5-slim', 'demo-switch-oled', 'demo-monitor-lg', 'demo-pl-keychron',
+  ];
+  for (const id of additionalPolishExamples) {
     const item=catalog.find(value=>value.id===id); if(item && !selected.some(value=>value.id===id)) selected.push(item);
   }
   for (const region of ['ua','eu']) {

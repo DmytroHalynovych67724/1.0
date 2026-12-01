@@ -306,6 +306,7 @@ async function updateProduct(id, payload) {
       brand = @brand,
       model = @model,
       stock = COALESCE(@stock, stock),
+      stockOrderId = NULL,
       seller = @seller,
       sellerType = @sellerType,
       delivery = @delivery,

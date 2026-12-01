@@ -7,6 +7,8 @@ function summarizeInventory(products) {
     total: products.length,
     missingModel: [],
     missingImages: [],
+    embeddedPhotos: 0,
+    embeddedPhotoTextBytes: 0,
     missingNewSku: [],
     missingLaptopProductCode: [],
     invalidJson: [],
@@ -43,6 +45,10 @@ function summarizeInventory(products) {
     if (invalid.size) report.invalidJson.push(id);
     if (!brandName || !modelName) report.missingModel.push(id);
     if (!images.some(image => typeof image === 'string' && image.trim())) report.missingImages.push(id);
+    for (const image of images) if (typeof image === 'string' && /^data:image\/[^;]+;base64,/i.test(image)) {
+      report.embeddedPhotos += 1;
+      report.embeddedPhotoTextBytes += Buffer.byteLength(image);
+    }
     if (condition === 'new' && status !== 'sold' && !codeKey(supplyDetails.sku)) report.missingNewSku.push(id);
     if (category === 'Laptopy' && !manufacturerCode) report.missingLaptopProductCode.push(id);
 

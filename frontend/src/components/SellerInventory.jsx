@@ -1,4 +1,5 @@
 import CatalogImport from './CatalogImport';
+import InventoryHistory from './InventoryHistory';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { imageUrl } from '../api';
@@ -273,6 +274,7 @@ export default function SellerInventory({
                   {item.supplyDetails?.batch ? ` · ${w.batch}: ${item.supplyDetails.batch}` : ''}
                 </small>
               )}
+              {!item.isDemo && <InventoryHistory id={item.id} language={language} />}
               {item.moderationStatus === 'hidden' && (
                 <small className="moderation-warning">
                   {w.hidden}

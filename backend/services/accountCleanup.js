@@ -24,7 +24,7 @@ async function retainOnlyAccount(db, username, archiveFile) {
       const items=JSON.parse(order.items || '[]');
       for(const item of items) {
         const status=fulfillment.find(row=>row.sellerId===item.sellerId)?.status || order.status;
-        if(['created','confirmed'].includes(status) && Number.isInteger(item.qty) && item.qty>0) await db.prepare('UPDATE products SET stock=stock+? WHERE id=?').run(item.qty,item.productId || item.id);
+        if(['created','confirmed'].includes(status) && Number.isInteger(item.qty) && item.qty>0) await db.prepare('UPDATE products SET stock=stock+?, stockOrderId = NULL WHERE id=?').run(item.qty,item.productId || item.id);
       }
       const redemptions=await db.prepare('SELECT code FROM promo_redemptions WHERE orderId=?').all(order.id);
       for(const redemption of redemptions) await db.prepare('UPDATE promo_codes SET usedCount=MAX(0,usedCount-1) WHERE code=?').run(redemption.code);
