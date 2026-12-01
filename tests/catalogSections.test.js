@@ -17,6 +17,15 @@ test('catalog sections enforce condition while keeping the region and useful fil
 });
 
 
+test('facet requests are stable across option and sort changes', async () => {
+  const { facetQuery } = await import('../frontend/src/catalogSections.mjs');
+  const before = facetQuery('q=iPhone&category=Smartfony&brand=Apple&sort=price_asc&storage=256+GB', 'used', 'pl');
+  const after = facetQuery('storage=128+GB&sort=newest&category=Smartfony&grade=A&q=iPhone', 'used', 'pl');
+  assert.equal(after.toString(), before.toString());
+  assert.equal(after.toString(), 'category=Smartfony&condition=used&q=iPhone&region=pl&view=facets');
+  assert.notEqual(facetQuery('q=iPhone', 'used', 'ua').toString(), before.toString());
+});
+
 test('global search includes both conditions without carrying a stale condition', async()=>{
   const {sectionQuery,sectionPath}=await import('../frontend/src/catalogSections.mjs');
   assert.equal(sectionPath('all'),'/search');

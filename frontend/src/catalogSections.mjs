@@ -1,3 +1,5 @@
+import { specLabels } from './specLabels.mjs';
+
 export const sectionCopy = {
   uk: { search: 'Результати пошуку', searchLead: 'Нові та б/в товари у твоєму регіоні.', new: 'Нова техніка', used: 'Б/в маркетплейс', newLead: 'Нові пристрої. Порівнюй моделі, конфігурації та пропозиції.', usedLead: 'Техніка від власників. Перевіряй стан, комплектацію та домовляйся про ціну.', newEmpty: 'Нові товари незабаром з’являться. Переглянь б/в маркетплейс або додай свій товар.', usedEmpty: 'У цьому розділі ще немає оголошень. Додай перше або переглянь нову техніку.', preview: 'Резервний перегляд каталогу. Наявність і ціни перевіряться після з’єднання із сервером.', error: 'Не вдалося завантажити каталог. Спробуй ще раз.', retry: 'Повторити', sell: 'Додати оголошення', all: 'Переглянути розділ', batches: 'Для кожної пропозиції', batchLead: 'Перевіряй версію пристрою, комплектацію та гарантію в описі товару.' },
   pl: { search: 'Wyniki wyszukiwania', searchLead: 'Nowy i używany sprzęt na Twoim rynku.', new: 'Nowy sprzęt', used: 'Marketplace używanych', newLead: 'Nowe urządzenia. Porównuj modele, konfiguracje i oferty.', usedLead: 'Sprzęt od właścicieli. Sprawdzaj stan, wyposażenie i negocjuj cenę.', newEmpty: 'Nowe produkty pojawią się wkrótce. Zobacz używany sprzęt lub dodaj produkt.', usedEmpty: 'Nie ma jeszcze ogłoszeń w tej sekcji. Dodaj pierwsze lub zobacz nowy sprzęt.', preview: 'Podgląd katalogu z kopii. Dostępność i ceny zostaną sprawdzone po połączeniu z serwerem.', error: 'Nie udało się wczytać katalogu. Spróbuj ponownie.', retry: 'Ponów', sell: 'Dodaj ogłoszenie', all: 'Zobacz sekcję', batches: 'Przy każdej ofercie', batchLead: 'Sprawdź wersję urządzenia, wyposażenie i gwarancję w opisie produktu.' },
@@ -13,6 +15,16 @@ export function sectionQuery(signature, section, region) {
   params.set('region', region);
   if (section === 'new' || section === 'used') params.set('condition', section);
   else if (section === 'all') params.delete('condition');
+  return params;
+}
+
+export function facetQuery(signature, section, region) {
+  const params = sectionQuery(signature, section, region);
+  for (const key of ['sort', 'brand', 'model', 'grade', 'limit', 'offset', ...Object.keys(specLabels)]) {
+    params.delete(key);
+  }
+  params.set('view', 'facets');
+  params.sort();
   return params;
 }
 

@@ -10,7 +10,7 @@ import ProductCard from '../components/ProductCard';
 import QuickView from '../components/QuickView';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
-import { sectionCopy, sectionPath, sectionQuery, legacySectionRedirect } from '../catalogSections.mjs';
+import { facetQuery, sectionCopy, sectionPath, sectionQuery, legacySectionRedirect } from '../catalogSections.mjs';
 
 const categories = [
   ['', { pl: 'Wszystkie', uk: 'Усі', en: 'All' }],
@@ -253,12 +253,13 @@ function CatalogContent({ favoritesOnly, section }) {
   const [moreBusy, setMoreBusy] = useState(false);
   const [moreError, setMoreError] = useState('');
   const requestVersion = useRef(0);
-  const moreGate = useRef(false);
+  const moreRequest = useRef(null);
   const favoriteSignature = favoritesOnly ? [...new Set(favorites)].join(',') : '';
   const [view, setViewState] = useState(
     () => safeStorage.getItem('nashary-catalog-view') || 'grid'
   );
   const signature = params.toString();
+  const facetPath = favoritesOnly ? '' : `/products?${facetQuery(signature, section, region)}`;
   const query = params.get('q') || '';
   const category = params.get('category') || '';
   const condition = section || params.get('condition') || '';
@@ -303,7 +304,7 @@ function CatalogContent({ favoritesOnly, section }) {
 
   useEffect(() => {
     const version = ++requestVersion.current;
-    moreGate.current = false;
+    const controller = new AbortController();
     const search = sectionQuery(favoritesOnly ? '' : signature, section, region);
     if (!favoritesOnly && sort === 'price-asc') search.set('sort', 'price_asc');
     else if (!favoritesOnly && sort === 'price-desc') search.set('sort', 'price_desc');
@@ -314,18 +315,24 @@ function CatalogContent({ favoritesOnly, section }) {
     const cached = readCatalogCache(cacheKey, true);
     let cancelled = false;
     let liveFinished = false;
-    let previewLoaded = false;
+    let previewTask;
     const apply = (payload, origin) => {
       if (cancelled || version !== requestVersion.current) return;
       const page = catalogPage(payload);
       setProducts(page.items); setTotal(page.total); setNextOffset(page.offset + page.items.length); setSource(origin);
     };
-    const previewTimer = cached ? null : window.setTimeout(() => {
-      catalogPreview(path).then((items) => {
-        if (cancelled || liveFinished) return;
-        previewLoaded = true; apply(items, 'preview'); setLoading(false);
-      }).catch(() => {});
-    }, 900);
+    const showPreview = () => {
+      if (!previewTask) {
+        previewTask = catalogPreview(path).then((items) => {
+          if (cancelled || liveFinished) return false;
+          apply(items, 'preview');
+          setLoading(false);
+          return true;
+        }).catch(() => false);
+      }
+      return previewTask;
+    };
+    const previewTimer = cached ? null : window.setTimeout(showPreview, 900);
     queueMicrotask(() => {
       if (cancelled) return;
       setVisible(CATALOG_PAGE_SIZE); setMoreBusy(false); setMoreError('');
@@ -333,59 +340,76 @@ function CatalogContent({ favoritesOnly, section }) {
       else { setLoading(true); setSource('live'); }
     });
     const fetchItems = async () => {
-      if (!favoritesOnly) return api(path);
+      if (!favoritesOnly) return api(path, { signal: controller.signal });
       const ids = favoriteSignature ? favoriteSignature.split(',') : [];
       const requests = [];
       for (let index = 0; index < ids.length; index += 48) {
         const batch = new URLSearchParams({ region, ids: ids.slice(index, index + 48).join(','), view: 'cards', limit: '48' });
-        requests.push(api(`/products?${batch}`).then((data) => catalogPage(data).items));
+        requests.push(api(`/products?${batch}`, { signal: controller.signal }).then((data) => catalogPage(data).items));
       }
       const results = await Promise.all(requests);
       return results.reduce((all, items) => mergeCatalogItems(all, items), []);
     };
     fetchItems().then((payload) => {
       if (cancelled) return;
+      const page = catalogPage(payload);
       liveFinished = true;
-      const page = catalogPage(payload); apply(page, 'live'); writeCatalogCache(cacheKey, page.items, page.total);
-    }).catch(() => {
-      if (!cancelled) { if (!cached && !previewLoaded) { setProducts([]); setTotal(0); setSource('error'); } else setSource('preview'); }
-    }).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; if (previewTimer) window.clearTimeout(previewTimer); };
+      apply(page, 'live'); writeCatalogCache(cacheKey, page.items, page.total);
+    }).catch(async () => {
+      if (cancelled) return;
+      if (cached) {
+        setSource('preview');
+      } else if (!await showPreview() && !cancelled) {
+        setProducts([]); setTotal(0); setSource('error');
+      }
+    }).finally(() => {
+      if (previewTimer) window.clearTimeout(previewTimer);
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+      if (previewTimer) window.clearTimeout(previewTimer);
+    };
   }, [favoritesOnly, favoriteSignature, region, signature, sort, section, attempt]);
 
   const loadMore = async () => {
-    if (moreGate.current) return;
+    if (moreRequest.current) return;
     const version = requestVersion.current;
-    moreGate.current = true; setMoreBusy(true); setMoreError('');
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    setMoreBusy(true); setMoreError('');
     const search = sectionQuery(signature, section, region);
     if (sort === 'price-asc') search.set('sort', 'price_asc');
     else if (sort === 'price-desc') search.set('sort', 'price_desc');
     search.set('view', 'cards'); search.set('limit', String(CATALOG_PAGE_SIZE)); search.set('offset', String(nextOffset));
     try {
-      const page = catalogPage(await api(`/products?${search}`));
-      if (version !== requestVersion.current) return;
+      const page = catalogPage(await api(`/products?${search}`, { signal: controller.signal }));
+      if (controller.signal.aborted || version !== requestVersion.current) return;
       setProducts((current) => mergeCatalogItems(current, page.items)); setTotal(page.total);
       setNextOffset(page.items.length ? page.offset + page.items.length : page.total);
-    } catch { if (version === requestVersion.current) setMoreError(sc.error); }
-    finally { if (version === requestVersion.current) { moreGate.current = false; setMoreBusy(false); } }
+    } catch {
+      if (!controller.signal.aborted && version === requestVersion.current) setMoreError(sc.error);
+    } finally {
+      if (moreRequest.current === controller) {
+        moreRequest.current = null;
+        setMoreBusy(false);
+      }
+    }
   };
 
   useEffect(() => {
-    if (favoritesOnly) {
-      queueMicrotask(() => setSourceProducts([]));
-      return undefined;
-    }
-    const search = sectionQuery(signature, section, region);
-    ['sort', 'brand', 'model', 'grade', ...Object.keys(labels)].forEach((key) => search.delete(key));
-    search.set('view', 'facets'); search.delete('limit'); search.delete('offset');
-    const path = `/products?${search}`;
-    const cacheKey = `nashary:catalog-source:${path}`;
+    if (!facetPath) return undefined;
+    const controller = new AbortController();
+    const cacheKey = `nashary:catalog-source:${facetPath}`;
     const cached = readCatalogCache(cacheKey);
     let cancelled = false;
     let liveFinished = false;
     let previewLoaded = false;
     const previewTimer = cached ? null : window.setTimeout(() => {
-      catalogPreview(path)
+      catalogPreview(facetPath)
         .then((items) => {
           if (!cancelled && !liveFinished) {
             previewLoaded = true;
@@ -395,7 +419,7 @@ function CatalogContent({ favoritesOnly, section }) {
         .catch(() => {});
     }, 900);
     if (cached) queueMicrotask(() => { if (!cancelled) setSourceProducts(cached); });
-    api(path)
+    api(facetPath, { signal: controller.signal })
       .then((items) => {
         if (cancelled) return;
         liveFinished = true;
@@ -405,9 +429,10 @@ function CatalogContent({ favoritesOnly, section }) {
       .catch(() => { if (!cancelled && !cached && !previewLoaded) setSourceProducts([]); });
     return () => {
       cancelled = true;
+      controller.abort();
       if (previewTimer) window.clearTimeout(previewTimer);
     };
-  }, [favoritesOnly, signature, region, section, attempt]);
+  }, [facetPath, attempt]);
 
   const set = (key, value) => {
     const next = new URLSearchParams(params);

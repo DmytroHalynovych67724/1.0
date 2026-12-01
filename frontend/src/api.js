@@ -49,6 +49,9 @@ async function loadDemoCatalog() {
     demoCatalogPromise = fetch(appUrl('demo-products.json')).then(async (response) => {
       if (!response.ok) throw new ApiError(undefined, 503, 'DEMO_CATALOG_UNAVAILABLE');
       return response.json();
+    }).catch((error) => {
+      demoCatalogPromise = undefined;
+      throw error;
     });
   }
   return demoCatalogPromise;
@@ -105,7 +108,8 @@ function filterDemoProducts(items, params) {
     if (params.get('verified') === 'true' && !product.sellerVerified) return false;
     if (params.get('negotiable') === 'true' && !product.negotiable) return false;
     if (params.get('urgent') === 'true' && !product.urgent) return false;
-    if (params.get('inStock') === 'true' && Number(product.stock) < 1) return false;
+    if (['true', '1'].includes(params.get('inStock')) &&
+        (Number(product.stock) < 1 || (product.supplyDetails?.availability || 'in_stock') !== 'in_stock')) return false;
     if (params.get('minPrice') && Number(product.price) < Number(params.get('minPrice'))) return false;
     if (params.get('maxPrice') && Number(product.price) > Number(params.get('maxPrice'))) return false;
     if (query) {
