@@ -552,82 +552,10 @@ export function ListingForm({ initial, initialCondition, onClose, onSaved, regio
   return createPortal(<div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="listing-modal-frame">{formContent}</div></div>, document.body);
 }
 
-function Messages({ conversations, c, user, formatPrice, preferred, language, onConversationUpdate }) {
-  const [selected, setSelected] = useState(preferred || conversations[0]?.id || null);
-  const [thread, setThread] = useState(null);
-  const [message, setMessage] = useState('');
-  const [amount, setAmount] = useState('');
-  const [offerOpen, setOfferOpen] = useState(false);
-  const chatScroll = useRef(null);
-  const activeId = selected || conversations[0]?.id || null;
-  const activeConversation = conversations.find((item) => item.id === activeId) || thread?.conversation;
-  const otherName = activeConversation?.buyerId === user.id ? activeConversation?.sellerName : activeConversation?.buyerName;
-  const otherAvatar = activeConversation?.buyerId === user.id ? activeConversation?.sellerAvatar : activeConversation?.buyerAvatar;
+function Messages({ conversations, c, user, formatPrice, preferred, language, onSelect, onConversationUpdate }) {
+  const active = conversations.find((item) => item.id === preferred) || conversations[0];
   const locale = languages[language].locale;
-  const ui = {
-    online: language === 'uk' ? 'Активний діалог' : language === 'en' ? 'Active conversation' : 'Aktywna rozmowa',
-    empty: language === 'uk' ? 'Напишіть перше повідомлення про цей товар.' : language === 'en' ? 'Send the first message about this listing.' : 'Napisz pierwszą wiadomość o tym ogłoszeniu.',
-    offer: language === 'uk' ? 'Запропонувати ціну' : language === 'en' ? 'Make a price offer' : 'Zaproponuj cenę',
-    cancelOffer: language === 'uk' ? 'Скасувати' : language === 'en' ? 'Cancel' : 'Anuluj',
-    openProduct: language === 'uk' ? 'Відкрити товар' : language === 'en' ? 'Open listing' : 'Otwórz ogłoszenie',
-    statuses: {
-      pending: language === 'uk' ? 'Очікує відповіді' : language === 'en' ? 'Awaiting response' : 'Oczekuje na odpowiedź',
-      accepted: language === 'uk' ? 'Прийнято' : language === 'en' ? 'Accepted' : 'Zaakceptowana',
-      rejected: language === 'uk' ? 'Відхилено' : language === 'en' ? 'Rejected' : 'Odrzucona',
-      expired: language === 'uk' ? 'Термін минув' : language === 'en' ? 'Expired' : 'Wygasła',
-      countered: language === 'uk' ? 'Замінено новою' : language === 'en' ? 'Countered' : 'Zmieniona kontrofertą',
-    },
-  };
   const time = (value) => value ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '';
-  const load = useCallback(
-    () => activeId && api(`/chats/${activeId}/messages`).then(setThread),
-    [activeId]
-  );
-  useEffect(() => {
-    load();
-    const interval = window.setInterval(load, 15000);
-    return () => window.clearInterval(interval);
-  }, [load]);
-  useEffect(() => {
-    if (chatScroll.current) chatScroll.current.scrollTop = chatScroll.current.scrollHeight;
-  }, [thread]);
-  const send = async (event) => {
-    event.preventDefault();
-    if (!message.trim()) return;
-    const body = message.trim();
-    setMessage('');
-    const saved = await api(`/chats/${activeId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({ body }),
-    });
-    setThread((current) => current ? { ...current, messages: [...current.messages, saved] } : current);
-    onConversationUpdate?.();
-  };
-  const offer = async (event) => {
-    event.preventDefault();
-    if (!amount) return;
-    const saved = await api(`/chats/${activeId}/offers`, {
-      method: 'POST',
-      body: JSON.stringify({ amount: Number(amount) }),
-    });
-    setAmount('');
-    setOfferOpen(false);
-    setThread((current) => current ? { ...current, offers: [...current.offers, saved] } : current);
-    onConversationUpdate?.();
-  };
-  const respond = async (offerId, action) => {
-    await api(`/chats/${activeId}/offers/${offerId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ action }),
-    });
-    setThread((current) => current ? { ...current, offers: current.offers.map((item) => item.id === offerId ? { ...item, status: action === 'accept' ? 'accepted' : 'rejected' } : item) } : current);
-    onConversationUpdate?.();
-  };
-  const removeMessage = async (messageId) => {
-    await api(`/chats/${activeId}/messages/${messageId}`, { method: 'DELETE' });
-    setThread((current) => current ? { ...current, messages: current.messages.filter((item) => item.id !== messageId) } : current);
-    onConversationUpdate?.();
-  };
   if (!conversations.length)
     return (
       <div className="account-empty">
@@ -640,10 +568,11 @@ function Messages({ conversations, c, user, formatPrice, preferred, language, on
       <aside className="conversation-list">
         {conversations.map((conversation) => (
           <button
-            className={activeId === conversation.id ? 'is-active' : ''}
+            className={active.id === conversation.id ? 'is-active' : ''}
             type="button"
             key={conversation.id}
-            onClick={() => { setThread(null); setSelected(conversation.id); }}
+            aria-pressed={active.id === conversation.id}
+            onClick={() => onSelect(conversation.id)}
           >
             <span className="conversation-avatar">{(conversation.buyerId === user.id ? conversation.sellerAvatar : conversation.buyerAvatar) ? <img src={conversation.buyerId === user.id ? conversation.sellerAvatar : conversation.buyerAvatar} alt="" /> : (conversation.buyerId === user.id ? conversation.sellerName : conversation.buyerName)?.[0]?.toUpperCase()}</span>
             <span className="conversation-preview"><span><b>{conversation.buyerId === user.id ? conversation.sellerName : conversation.buyerName}</b><time>{time(conversation.lastMessageAt || conversation.updatedAt)}</time></span><small>{conversation.productTitle}</small><em>{conversation.lastMessage || c.newChat}</em></span>
@@ -651,30 +580,164 @@ function Messages({ conversations, c, user, formatPrice, preferred, language, on
           </button>
         ))}
       </aside>
-      <section className="chat-thread">
-        <header className="chat-person-header">
-          <span className="conversation-avatar conversation-avatar--large">{otherAvatar ? <img src={otherAvatar} alt="" /> : otherName?.[0]?.toUpperCase()}</span>
-          <div><h3>{otherName || '…'}</h3><small><i />{ui.online}</small></div>
-          {activeConversation?.productId && <Link to={`/product/${activeConversation.productId}`} title={ui.openProduct}><span>{activeConversation.productTitle}</span><strong>{activeConversation.productPrice ? formatPrice(activeConversation.productPrice, activeConversation.productCurrency) : '↗'}</strong></Link>}
-        </header>
-        <div className="chat-scroll" ref={chatScroll}>
-          {!thread && <div className="chat-loading"><i /><i /><i /></div>}
-          {thread && !thread.messages?.length && !thread.offers?.length && <div className="chat-empty-state"><span>✦</span><p>{ui.empty}</p></div>}
-          {[...(thread?.messages || []).map((item) => ({ ...item, timelineType: 'message' })), ...(thread?.offers || []).map((item) => ({ ...item, timelineType: 'offer' }))].sort((a, b) => a.createdAt - b.createdAt).map((item) => item.timelineType === 'message' ? (
-            <div className={`chat-bubble ${item.senderId === user.id ? 'is-mine' : ''}`} key={`message-${item.id}`}><p>{item.body}</p><span>{time(item.createdAt)}{item.senderId === user.id ? ` · ${item.readAt ? '✓✓' : '✓'}` : ''}</span>{item.senderId === user.id && <button className="message-delete" type="button" title={c.deleteMessage} onClick={() => removeMessage(item.id)}>⌫</button>}</div>
-          ) : (
-            <div className={`offer-card ${item.createdBy === user.id ? 'is-mine' : ''} is-${item.status}`} key={`offer-${item.id}`}><span>{c.proposal}<small>{ui.statuses[item.status] || item.status}</small></span><strong>{formatPrice(item.amount, item.currency)}</strong><time>{time(item.createdAt)}</time>{item.recipientId === user.id && item.status === 'pending' && <div><button type="button" onClick={() => respond(item.id, 'accept')}>{c.accept}</button><button type="button" onClick={() => respond(item.id, 'reject')}>{c.reject}</button></div>}</div>
-          ))}
-        </div>
-        {offerOpen && <form className="offer-form" onSubmit={offer}><span>€</span><input type="number" min="1" placeholder={c.price} value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus /><button type="button" onClick={() => setOfferOpen(false)}>{ui.cancelOffer}</button><button type="submit" disabled={!amount}>{c.offer}</button></form>}
-        <form className="message-form" onSubmit={send}>
-          <button className="message-tool" type="button" onClick={() => setOfferOpen((value) => !value)} aria-label={ui.offer} title={ui.offer}>€</button>
-          <textarea rows="1" placeholder={c.messagePlaceholder} value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-          <button className="message-emoji" type="button" onClick={() => setMessage((value) => `${value}🙂`)} aria-label={language === 'pl' ? 'Wstaw emoji' : language === 'uk' ? 'Додати емодзі' : 'Insert emoji'}>☺</button>
-          <button className="message-send" type="submit" disabled={!message.trim()} aria-label={c.send}>↑</button>
-        </form>
-      </section>
+      <MessageThread
+        key={active.id}
+        activeConversation={active}
+        c={c}
+        user={user}
+        formatPrice={formatPrice}
+        language={language}
+        time={time}
+        onConversationUpdate={onConversationUpdate}
+      />
     </div>
+  );
+}
+
+function MessageThread({ activeConversation, c, user, formatPrice, language, time, onConversationUpdate }) {
+  const [thread, setThread] = useState(null);
+  const [message, setMessage] = useState('');
+  const [amount, setAmount] = useState('');
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState(false);
+  const chatScroll = useRef(null);
+  const stickToBottom = useRef(true);
+  const threadRequest = useRef(null);
+  const inFlight = useRef(false);
+  const mounted = useRef(false);
+  const activeId = activeConversation.id;
+  const otherName = activeConversation.buyerId === user.id ? activeConversation.sellerName : activeConversation.buyerName;
+  const otherAvatar = activeConversation.buyerId === user.id ? activeConversation.sellerAvatar : activeConversation.buyerAvatar;
+  const currency = activeConversation.productCurrency;
+  const currencySymbol = currency ? new Intl.NumberFormat(languages[language].locale, { style: 'currency', currency })
+    .formatToParts(0).find((part) => part.type === 'currency')?.value : '';
+  const details = accountCopy[language] || accountCopy.pl;
+  const ui = {
+    online: language === 'uk' ? 'Активний діалог' : language === 'en' ? 'Active conversation' : 'Aktywna rozmowa',
+    empty: language === 'uk' ? 'Напишіть перше повідомлення про цей товар.' : language === 'en' ? 'Send the first message about this listing.' : 'Napisz pierwszą wiadomość o tym ogłoszeniu.',
+    offer: language === 'uk' ? 'Запропонувати ціну' : language === 'en' ? 'Make a price offer' : 'Zaproponuj cenę',
+    cancelOffer: language === 'uk' ? 'Скасувати' : language === 'en' ? 'Cancel' : 'Anuluj',
+    openProduct: language === 'uk' ? 'Відкрити товар' : language === 'en' ? 'Open listing' : 'Otwórz ogłoszenie',
+    failed: language === 'uk' ? 'Не вдалося виконати дію. Перевір з’єднання й спробуй знову.' : language === 'en' ? 'Could not complete the action. Check your connection and try again.' : 'Nie udało się wykonać działania. Sprawdź połączenie i spróbuj ponownie.',
+    statuses: {
+      pending: language === 'uk' ? 'Очікує відповіді' : language === 'en' ? 'Awaiting response' : 'Oczekuje na odpowiedź',
+      accepted: language === 'uk' ? 'Прийнято' : language === 'en' ? 'Accepted' : 'Zaakceptowana',
+      rejected: language === 'uk' ? 'Відхилено' : language === 'en' ? 'Rejected' : 'Odrzucona',
+      expired: language === 'uk' ? 'Термін минув' : language === 'en' ? 'Expired' : 'Wygasła',
+      countered: language === 'uk' ? 'Замінено новою' : language === 'en' ? 'Countered' : 'Zmieniona kontrofertą',
+    },
+  };
+  const refreshThread = useCallback(async () => {
+    threadRequest.current?.abort();
+    const controller = new AbortController();
+    threadRequest.current = controller;
+    try {
+      const current = await api(`/chats/${activeId}/messages`, { signal: controller.signal });
+      if (controller.signal.aborted) return false;
+      setThread(current);
+      setLoadError(false);
+      return true;
+    } catch {
+      if (!controller.signal.aborted) setLoadError(true);
+      return false;
+    }
+  }, [activeId]);
+
+  useEffect(() => {
+    let active = true;
+    mounted.current = true;
+    queueMicrotask(() => {
+      if (active) refreshThread().then((loaded) => { if (active && loaded) onConversationUpdate(); });
+    });
+    const timer = window.setInterval(() => { if (!inFlight.current) refreshThread(); }, 15000);
+    return () => {
+      active = false;
+      mounted.current = false;
+      threadRequest.current?.abort();
+      window.clearInterval(timer);
+    };
+  }, [refreshThread, onConversationUpdate]);
+
+  useEffect(() => {
+    const node = chatScroll.current;
+    if (node && stickToBottom.current) node.scrollTop = node.scrollHeight;
+  }, [thread]);
+
+  const changeThread = async (path, options, onSaved) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setActionError(false);
+    try {
+      await api(`/chats/${activeId}${path}`, options);
+      if (!mounted.current) return;
+      onSaved?.();
+      await refreshThread();
+      if (mounted.current) onConversationUpdate();
+    } catch {
+      if (mounted.current) setActionError(true);
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  };
+
+  const send = (event) => {
+    event.preventDefault();
+    const body = message.trim();
+    if (!body) return;
+    changeThread('/messages', { method: 'POST', body: JSON.stringify({ body }) }, () => {
+      setMessage('');
+      stickToBottom.current = true;
+    });
+  };
+  const offer = (event) => {
+    event.preventDefault();
+    if (!amount || !currencySymbol) return;
+    changeThread('/offers', { method: 'POST', body: JSON.stringify({ amount: Number(amount) }) }, () => {
+      setAmount('');
+      setOfferOpen(false);
+      stickToBottom.current = true;
+    });
+  };
+  const respond = (offerId, action) =>
+    changeThread(`/offers/${offerId}`, { method: 'PATCH', body: JSON.stringify({ action }) });
+  const removeMessage = (messageId) =>
+    changeThread(`/messages/${messageId}`, { method: 'DELETE' });
+
+  return (
+    <section className="chat-thread" aria-busy={busy}>
+      <header className="chat-person-header">
+        <span className="conversation-avatar conversation-avatar--large">{otherAvatar ? <img src={otherAvatar} alt="" /> : otherName?.[0]?.toUpperCase()}</span>
+        <div><h3>{otherName || '…'}</h3><small><i />{ui.online}</small></div>
+        {activeConversation?.productId && <Link to={`/product/${activeConversation.productId}`} title={ui.openProduct}><span>{activeConversation.productTitle}</span><strong>{activeConversation.productPrice ? formatPrice(activeConversation.productPrice, activeConversation.productCurrency) : '↗'}</strong></Link>}
+      </header>
+      <div className="chat-scroll" ref={chatScroll} onScroll={(event) => {
+        const node = event.currentTarget;
+        stickToBottom.current = node.scrollHeight - node.clientHeight - node.scrollTop < 50;
+      }}>
+        {(loadError || actionError) && <div className="chat-error" role="alert">
+          <p>{actionError ? ui.failed : details.error}</p>
+          {loadError && <button className="quiet-button" type="button" onClick={refreshThread}>{details.retry}</button>}
+        </div>}
+        {!thread && !loadError && <div className="chat-loading" role="status" aria-label={details.loading}><i /><i /><i /></div>}
+        {thread && !thread.messages?.length && !thread.offers?.length && <div className="chat-empty-state"><span>✦</span><p>{ui.empty}</p></div>}
+        {[...(thread?.messages || []).map((item) => ({ ...item, timelineType: 'message' })), ...(thread?.offers || []).map((item) => ({ ...item, timelineType: 'offer' }))].sort((a, b) => a.createdAt - b.createdAt).map((item) => item.timelineType === 'message' ? (
+          <div className={`chat-bubble ${item.senderId === user.id ? 'is-mine' : ''}`} key={`message-${item.id}`}><p>{item.body}</p><span>{time(item.createdAt)}{item.senderId === user.id ? ` · ${item.readAt ? '✓✓' : '✓'}` : ''}</span>{item.senderId === user.id && <button className="message-delete" type="button" title={c.deleteMessage} disabled={busy} onClick={() => removeMessage(item.id)}>⌫</button>}</div>
+        ) : (
+          <div className={`offer-card ${item.createdBy === user.id ? 'is-mine' : ''} is-${item.status}`} key={`offer-${item.id}`}><span>{c.proposal}<small>{ui.statuses[item.status] || item.status}</small></span><strong>{formatPrice(item.amount, item.currency)}</strong><time>{time(item.createdAt)}</time>{item.recipientId === user.id && item.status === 'pending' && <div><button type="button" disabled={busy} onClick={() => respond(item.id, 'accept')}>{c.accept}</button><button type="button" disabled={busy} onClick={() => respond(item.id, 'reject')}>{c.reject}</button></div>}</div>
+        ))}
+      </div>
+      {offerOpen && <form className="offer-form" onSubmit={offer}><span>{currencySymbol}</span><input type="number" min="1" step="0.01" disabled={busy} aria-label={c.price} placeholder={c.price} value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus /><button type="button" onClick={() => setOfferOpen(false)}>{ui.cancelOffer}</button><button type="submit" disabled={busy || !amount}>{c.offer}</button></form>}
+      <form className="message-form" onSubmit={send}>
+        <button className="message-tool" type="button" onClick={() => setOfferOpen((value) => !value)} aria-label={ui.offer} title={ui.offer} disabled={busy || !currencySymbol}>{currencySymbol || "—"}</button>
+        <textarea rows="1" maxLength={1000} disabled={busy} aria-label={c.messagePlaceholder} placeholder={c.messagePlaceholder} value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+        <button className="message-emoji" type="button" disabled={busy} onClick={() => setMessage((value) => `${value}🙂`)} aria-label={language === 'pl' ? 'Wstaw emoji' : language === 'uk' ? 'Додати емодзі' : 'Insert emoji'}>☺</button>
+        <button className="message-send" type="submit" disabled={busy || !message.trim()} aria-label={c.send}>↑</button>
+      </form>
+    </section>
   );
 }
 
@@ -723,6 +786,7 @@ export default function Account() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  const refreshConversations = useCallback(() => api('/chats').then(setConversations).catch(() => {}), []);
   const confirmReceipt = async (orderId, sellerId) => {
     if (receiptBusy) return;
     setReceiptBusy(`${orderId}:${sellerId}`);
@@ -929,7 +993,8 @@ export default function Account() {
             formatPrice={formatPrice}
             preferred={params.get('conversation')}
             language={language}
-            onConversationUpdate={refresh}
+            onSelect={(conversation) => setParams({ tab: 'messages', conversation })}
+            onConversationUpdate={refreshConversations}
           />
         </section>
       )}

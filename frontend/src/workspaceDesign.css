@@ -84,6 +84,10 @@
 .account-workspace :is(.conversation-list, .chat-thread) { min-width: 0; background: var(--paper); }
 .account-workspace .chat-thread { overflow: hidden; }
 .account-workspace .chat-scroll { overscroll-behavior: contain; }
+.account-workspace .chat-error { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.account-workspace .chat-error p { margin: 0; font-size: 13px; }
+.account-workspace .chat-error button { margin-top: 6px; }
+.account-workspace :is(.message-tool, .offer-form > span) { font-size: 12px; }
 .sell-page .sell-page-intro { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
 .sell-page .sell-page-intro h1 { font-size: clamp(30px, 5vw, 50px); }
 .listing-composer .listing-form-section { border-radius: var(--workspace-radius); background: var(--paper); }
