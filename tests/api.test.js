@@ -1922,3 +1922,66 @@ test('editing listing details concurrently with a stock change preserves the new
   assert.equal(stored.title, 'Edited listing title');
   assert.equal(stored.stock, 2);
 });
+
+test('email verification and password recovery work with a local outbox and revoke old sessions', async () => {
+  const account = await registerAndLogin('email-recovery');
+  const email = account.username + '@example.test';
+  const send = [];
+  app.locals.sendAccountEmail = async (message) => { send.push(message); };
+  try {
+    assert.equal((await request('/api/auth/me', { method: 'PATCH', token: account.token, body: { email } })).response.status, 200);
+    const start = () => request('/api/auth/email/reset', { method: 'POST', body: { email } });
+    const unknown = await request('/api/auth/email/reset', { method: 'POST', body: { email: 'unknown@example.test' } });
+    assert.equal(unknown.response.status, 202);
+    assert.deepEqual((await start()).body, unknown.body);
+    assert.equal(send.length, 0);
+
+    const verification = await request('/api/auth/email/verification', { method: 'POST', token: account.token });
+    assert.equal(verification.response.status, 202);
+    assert.equal(send[0].email, email);
+    assert.equal(send[0].purpose, 'verify');
+    assert.equal(JSON.stringify(verification.body).includes(send[0].token), false);
+    const verify = () => request('/api/auth/email/verify', { method: 'POST', body: { token: send[0].token } });
+    assert.equal((await verify()).response.status, 200);
+    assert.equal((await verify()).response.status, 400);
+
+    assert.deepEqual((await start()).body, unknown.body);
+    assert.equal(send[1].purpose, 'reset');
+    assert.deepEqual((await start()).body, unknown.body);
+    assert.equal(send.length, 2);
+
+    const password = 'ChangedBuyerPassword123!';
+    const finish = () => request('/api/auth/email/reset/confirm', { method: 'POST', body: { token: send[1].token, password } });
+    const results = await Promise.all([finish(), finish()]);
+    assert.deepEqual(results.map(result => result.response.status).sort(), [200, 400]);
+    assert.equal((await request('/api/auth/me', { token: account.token })).response.status, 401);
+    assert.equal((await request('/api/auth/login', { method: 'POST', body: { username: email, password } })).response.status, 200);
+  } finally {
+    delete app.locals.sendAccountEmail;
+  }
+});
+
+test('email changes and expiry invalidate outstanding verification links', async () => {
+  const account = await registerAndLogin('email-change');
+  const first = account.username + '@example.test';
+  const moveEmail = (email) => request('/api/auth/me', { method: 'PATCH', token: account.token, body: { email } });
+  const messages = [];
+  app.locals.sendAccountEmail = async (message) => { messages.push(message); };
+  const send = () => request('/api/auth/email/verification', { method: 'POST', token: account.token });
+  const verify = token => request('/api/auth/email/verify', { method: 'POST', body: { token } });
+  try {
+    assert.equal((await moveEmail(first)).body.user.emailVerified, false);
+    assert.equal((await send()).response.status, 202);
+    await moveEmail('other-' + first);
+    await moveEmail(first);
+    assert.equal((await verify(messages[0].token)).response.status, 400);
+
+    assert.equal((await send()).response.status, 202);
+    await database.getDB().prepare("UPDATE account_email_actions SET expiresAt = ? WHERE userId = ? AND purpose = 'verify'")
+      .run(Date.now() - 1000, account.user.id);
+    assert.equal((await verify(messages[1].token)).response.status, 400);
+    assert.equal((await request('/api/auth/me', { token: account.token })).body.user.emailVerified, false);
+  } finally {
+    delete app.locals.sendAccountEmail;
+  }
+});

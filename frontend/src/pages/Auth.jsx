@@ -2,6 +2,7 @@ import { authSubmission } from '../authSubmission.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../components/Logo';
+import EmailActions, { readEmailLink, useAccountEmailEnabled } from '../components/EmailActions';
 import artwork from '../assets/storefront-hero.webp';
 import { api } from '../api';
 import { useStore } from '../store';
@@ -60,6 +61,16 @@ export default function Auth() {
   }, [busy]);
   const navigate = useNavigate();
   const location = useLocation();
+  const emailEnabled = useAccountEmailEnabled();
+  const [emailLink, setEmailLink] = useState(() => readEmailLink(location));
+  const [recovering, setRecovering] = useState(false);
+  useEffect(() => {
+    if (location.hash && emailLink) navigate('/auth', { replace: true });
+  }, [emailLink, location.hash, navigate]);
+  const closeEmailAction = () => {
+    setEmailLink(null);
+    setRecovering(false);
+  };
   const submit = async (event) => {
     event.preventDefault();
     if (submitting.current) return;
@@ -110,6 +121,7 @@ export default function Auth() {
         <Logo />
       </div>
       <div className="auth-card-react">
+        {emailLink || recovering ? <EmailActions link={emailLink} onBack={closeEmailAction} onFinish={closeEmailAction} /> : <>
         <div className="auth-tabs-react">
           <button
             className={mode === 'login' ? 'is-active' : ''}
@@ -184,6 +196,8 @@ export default function Auth() {
             {busy ? (language === 'uk' ? 'З’єднуємося…' : language === 'en' ? 'Connecting…' : 'Łączenie…') : mode === 'login' ? t('login') : t('register')}
           </button>
         </form>
+        {mode === 'login' && <EmailActions canRequest={emailEnabled && !busy} onRequest={() => setRecovering(true)} />}
+        </>}
         <Link to="/">← {c.back}</Link>
       </div>
       <div className="auth-react__aside" aria-hidden="true">

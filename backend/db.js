@@ -305,6 +305,7 @@ async function migrateUsers(database) {
   await addColumnIfMissing(database, 'users', 'updatedAt', 'INTEGER');
   await addColumnIfMissing(database, 'users', 'displayName', "TEXT NOT NULL DEFAULT ''");
   await addColumnIfMissing(database, 'users', 'email', 'TEXT');
+  await addColumnIfMissing(database, 'users', 'emailVerifiedAt', 'INTEGER');
   await addColumnIfMissing(database, 'users', 'phone', "TEXT NOT NULL DEFAULT ''");
   await addColumnIfMissing(database, 'users', 'city', "TEXT NOT NULL DEFAULT ''");
   await addColumnIfMissing(database, 'users', 'address', "TEXT NOT NULL DEFAULT ''");
@@ -313,6 +314,22 @@ async function migrateUsers(database) {
   await addColumnIfMissing(database, 'users', 'canSellNew', 'INTEGER NOT NULL DEFAULT 0');
   await database.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS account_email_actions (
+      userId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      purpose TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+      tokenHash TEXT NOT NULL UNIQUE,
+      email TEXT NOT NULL,
+      sessionVersion INTEGER NOT NULL,
+      expiresAt INTEGER NOT NULL,
+      issuedAt INTEGER NOT NULL,
+      PRIMARY KEY (userId, purpose)
+    );
+    CREATE TRIGGER IF NOT EXISTS invalidate_account_email_actions
+    AFTER UPDATE OF email ON users
+    WHEN OLD.email IS NOT NEW.email
+    BEGIN
+      DELETE FROM account_email_actions WHERE userId = NEW.id;
+    END;
     CREATE TABLE IF NOT EXISTS moderation_log (
       id TEXT PRIMARY KEY, actorId TEXT NOT NULL, action TEXT NOT NULL,
       targetId TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', createdAt INTEGER NOT NULL

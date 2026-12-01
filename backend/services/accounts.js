@@ -9,7 +9,8 @@ function publicUser(user) {
     verificationStatus: user.verificationStatus || 'unverified',
     verified: user.verificationStatus === 'verified',
     canSellNew: user.role === 'admin' || Boolean(user.canSellNew),
-    verifiedAt: user.verifiedAt || null, createdAt: user.createdAt,
+    verifiedAt: user.verifiedAt || null, emailVerified: Boolean(user.emailVerifiedAt),
+    createdAt: user.createdAt,
   };
 }
 

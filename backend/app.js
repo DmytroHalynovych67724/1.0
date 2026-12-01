@@ -22,7 +22,12 @@ const rewardsRouter = require('./routes/rewards');
 const marketplaceRouter = require('./routes/marketplace');
 const deviceSpecsRouter = require('./routes/deviceSpecs');
 
+const { createResendAccountSender } = require('./services/resendAccountEmail');
+
 const app = express();
+if (process.env.NODE_ENV !== 'test') {
+  app.locals.sendAccountEmail = createResendAccountSender();
+}
 
 app.use(
   helmet({

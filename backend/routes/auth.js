@@ -9,6 +9,8 @@ const { AppError, asyncHandler } = require('../utils/errors');
 const { validateCredentials } = require('../utils/validation');
 const { publicUser, profileFields } = require('../services/accounts');
 
+const { issueAccountEmail, completeAccountEmail } = require('../services/accountEmail');
+
 const router = express.Router();
 const DUMMY_PASSWORD_HASH = '$2a$12$dv4r2lGXvNb5HkJx5UUiEu5MrhVZePPPtTdq1nCVaHd2SR7/VW0h6';
 
@@ -112,8 +114,14 @@ router.patch(
     if (avatar !== null) fields.push(['avatar', avatar]);
     if (!fields.length) throw new AppError(400, 'INVALID_PROFILE', 'No profile fields supplied');
     try {
-      await db.prepare(`UPDATE users SET ${fields.map(([key]) => key + ' = ?').join(', ')}, updatedAt = ? WHERE id = ?`)
-        .run(...fields.map(([, value]) => value), Date.now(), req.user.id);
+      const updates = fields.map(([key]) => key + ' = ?');
+      const values = fields.map(([, value]) => value);
+      if ('email' in profile) {
+        updates.push('emailVerifiedAt = CASE WHEN email IS ? THEN emailVerifiedAt ELSE NULL END');
+        values.push(profile.email);
+      }
+      await db.prepare(`UPDATE users SET ${updates.join(', ')}, updatedAt = ? WHERE id = ?`)
+        .run(...values, Date.now(), req.user.id);
     } catch (error) {
       if (/unique/i.test(error.message || '')) throw new AppError(409, 'EMAIL_TAKEN', 'Email is already registered');
       throw error;
@@ -146,6 +154,44 @@ router.post('/password', requireAuth, asyncHandler(async (req, res) => {
 router.post('/logout', requireAuth, asyncHandler(async (req, res) => {
   await getDB().prepare('UPDATE users SET sessionVersion = sessionVersion + 1 WHERE id = ?').run(req.user.id);
   res.json({ ok: true });
+}));
+
+function accountEmailEnabled(req, _res, next) {
+  if (typeof req.app.locals.sendAccountEmail !== 'function') {
+    return next(new AppError(503, 'ACCOUNT_EMAIL_UNAVAILABLE', 'Email actions are not configured'));
+  }
+  next();
+}
+
+function requestAccountEmail(req, res, purpose, identity) {
+  res.status(202).json({ accepted: true });
+  void issueAccountEmail({ purpose, identity, send: req.app.locals.sendAccountEmail }).catch(() => {
+    console.error('Account email delivery failed');
+  });
+}
+
+router.get('/email/options', (req, res) => {
+  res.json({ enabled: typeof req.app.locals.sendAccountEmail === 'function' });
+});
+
+router.post('/email/verification', accountEmailEnabled, requireAuth, (req, res) => {
+  requestAccountEmail(req, res, 'verify', req.user.id);
+});
+
+router.post('/email/reset', accountEmailEnabled, asyncHandler(async (req, res) => {
+  const { email } = profileFields(req.body);
+  if (!email) throw new AppError(400, 'INVALID_EMAIL', 'Enter a valid email address');
+  requestAccountEmail(req, res, 'reset', email);
+}));
+
+router.post('/email/verify', accountEmailEnabled, asyncHandler(async (req, res) => {
+  await completeAccountEmail({ purpose: 'verify', token: req.body?.token });
+  res.json({ ok: true });
+}));
+
+router.post('/email/reset/confirm', accountEmailEnabled, asyncHandler(async (req, res) => {
+  await completeAccountEmail({ purpose: 'reset', token: req.body?.token, password: req.body?.password });
+  res.json({ ok: true, signInRequired: true });
 }));
 
 module.exports = router;

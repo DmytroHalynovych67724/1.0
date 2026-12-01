@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
 import { accountCopy } from '../accountCopy';
+import { AccountEmailStatus, useAccountEmailEnabled } from './EmailActions';
 
 export default function AccountSettings({ security = false }) {
   const { user, language, updateProfile, signOut, flash } = useStore();
@@ -12,6 +13,7 @@ export default function AccountSettings({ security = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const emailEnabled = useAccountEmailEnabled();
   const submit = async (event) => {
     event.preventDefault();
     if (security && passwords.newPassword !== passwords.confirm) return setError(c.mismatch);
@@ -35,5 +37,6 @@ export default function AccountSettings({ security = false }) {
       {error && <p role="alert" className="form-error">{error}</p>}
       <button type="submit" disabled={busy} className="primary-button">{busy ? c.loading : security ? c.password : c.save}</button>
     </form>
+    {!security && <AccountEmailStatus key={user.email} email={user.email} verified={user.emailVerified} disabled={form.email.trim().toLowerCase() !== (user.email || '').toLowerCase()} enabled={emailEnabled} />}
   </section>;
 }
