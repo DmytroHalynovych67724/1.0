@@ -31,3 +31,47 @@ test('exports inline photo files once and keeps image positions without rewritin
   assert.deepEqual(fs.readFileSync(dbPath), before);
   assert.throws(() => exportListingPhotos(dbPath, output), /exist/i);
 });
+
+test('migration verifies the exported photos and creates a separate restorable snapshot', async t => {
+  const { migrateListingPhotos } = require('../scripts/migrate-listing-photos');
+  const { backupDatabase, verifyBackup } = require('../backend/utils/databaseBackup');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'nashary-photo-migration-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const db = new Database(':memory:');
+  const input = path.join(folder, 'source.sqlite');
+  const archive = path.join(folder, 'archive');
+  const output = path.join(folder, 'preview.sqlite');
+  const cover = 'https://example.test/cover.jpg';
+  const picture = 'data:image/png;base64,iVBORw0KGgo=';
+  db.exec('CREATE TABLE products (id TEXT PRIMARY KEY, images TEXT NOT NULL)');
+  const rows = [cover, picture, picture];
+  db.prepare('INSERT INTO products VALUES (?, ?)').run('phone', JSON.stringify(rows));
+  await backupDatabase({ kind: 'sqlite', backup: filename => db.backup(filename) }, input);
+  db.close();
+  const before = fs.readFileSync(input);
+  exportListingPhotos(input, archive);
+  const manifestPath = path.join(archive, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath));
+  const options = { input, archive, output, baseUrl: 'https://media.example.test/catalog' };
+
+  const photoFile = path.join(archive, manifest.photos[0].file);
+  const originalPhoto = fs.readFileSync(photoFile);
+  fs.writeFileSync(photoFile, 'mismatched content');
+  await assert.rejects(migrateListingPhotos(options), /checksum/i);
+  assert.equal(fs.existsSync(output), false);
+  fs.writeFileSync(photoFile, originalPhoto);
+  fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, photos: manifest.photos.slice(1) }));
+  await assert.rejects(migrateListingPhotos(options), /manifest does not match/i);
+  assert.equal(fs.existsSync(output), false);
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+
+  assert.deepEqual(await migrateListingPhotos(options), { listings: 1, replaced: 2 });
+  const result = await verifyBackup(output, { requireManifest: true });
+  assert.equal(result.integrity, 'ok');
+  const preview = new Database(output, { readonly: true });
+  const expected = 'https://media.example.test/catalog/' + manifest.photos[0].file;
+  assert.deepEqual(JSON.parse(preview.prepare('SELECT images FROM products').get().images), [cover, expected, expected]);
+  preview.close();
+  assert.deepEqual(fs.readFileSync(input), before);
+  await assert.rejects(migrateListingPhotos(options), /already_exists/i);
+});

@@ -85,4 +85,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { exportListingPhotos };
+module.exports = { decodePhoto, exportListingPhotos, privateOutput };

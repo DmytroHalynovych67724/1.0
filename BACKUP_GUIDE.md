@@ -72,3 +72,18 @@ python scripts/create-listing-thumbnails.py "backups/photo-export"
 мініатюр пов’язує ім’я оригіналу з WebP до 480 × 480 і його SHA-256.
 Обидві команди працюють локально. Публічні посилання додаються після
 завантаження й перевірки обраного сховища. [Документація Pillow](https://pillow.readthedocs.io/en/stable/reference/Image.html)
+
+Для перевірки заміни посилань створіть окрему SQLite-копію. Укажіть
+HTTPS-каталог, у який будуть завантажені оригінали під іменами з маніфесту.
+У прикладі використано умовну адресу.
+
+```powershell
+node scripts/migrate-listing-photos.js "backups/restore-check.sqlite" "backups/photo-export" "backups/photo-preview.sqlite" "https://media.example.test/catalog/"
+node scripts/database-backup.js verify --file "backups/photo-preview.sqlite"
+```
+
+Команда звіряє оригінали та їхні позиції у знімку. Вона створює новий
+файл і новий маніфест резервної копії. Фото з готовими URL зберігають
+адреси й порядок. Невалідні вбудовані записи залишаються в копії для
+окремої перевірки. Доступність файлів за новими адресами звіряється
+після завантаження до сховища.
