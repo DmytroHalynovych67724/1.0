@@ -1,3 +1,5 @@
+const { createHmac, timingSafeEqual } = require('node:crypto');
+
 function createStripeSandboxTransport(apiKey, fetchImpl) {
   if (!/^sk_test_\S+$/.test(apiKey || '')) throw new Error('Stripe sandbox requires a test key');
   return async (resource, key, body) => {
@@ -66,6 +68,40 @@ function createStripeSandboxCheckout({ apiKey, returnUrl, storeId, fetchImpl = g
   };
 }
 
+function verifyStripeSandboxEvent(rawBody, signature, secret, nowSeconds) {
+  const invalid = () => new Error('Invalid Stripe sandbox webhook signature');
+  if (!Buffer.isBuffer(rawBody) || typeof signature !== 'string' || signature.length > 4096 ||
+      typeof secret !== 'string' || !/^whsec_\S+$/.test(secret) || !Number.isSafeInteger(nowSeconds)) throw invalid();
+
+  const fields = signature.split(',').map(field => field.trim());
+  const timestamps = fields.filter(field => field.startsWith('t='));
+  if (timestamps.length !== 1 || !/^t=[0-9]{1,14}$/.test(timestamps[0])) throw invalid();
+  const timestamp = timestamps[0].slice(2);
+  if (Math.abs(nowSeconds - Number(timestamp)) > 300) throw invalid();
+
+  const digest = createHmac('sha256', secret).update(timestamp + '.').update(rawBody).digest();
+  const valid = fields.some(field => /^v1=[a-f0-9]{64}$/i.test(field) &&
+    timingSafeEqual(digest, Buffer.from(field.slice(3), 'hex')));
+  if (!valid) throw invalid();
+
+  let event;
+  try {
+    event = JSON.parse(rawBody.toString('utf8'));
+  } catch {
+    throw new Error('Invalid Stripe sandbox event');
+  }
+  if (event?.livemode !== false || typeof event.id !== 'string' ||
+      !/^evt_\w+$/.test(event.id) || typeof event.type !== 'string') {
+    throw new Error('Invalid Stripe sandbox event');
+  }
+  return event;
+}
+
+function applySignedStripeSandboxEvent(payment, { rawBody, signature, secret, nowSeconds = Math.floor(Date.now() / 1000) }) {
+  const event = verifyStripeSandboxEvent(rawBody, signature, secret, nowSeconds);
+  return applyVerifiedStripeSandboxEvent(payment, event);
+}
+
 // Only pass events authenticated by the Stripe webhook transport.
 function applyVerifiedStripeSandboxEvent(payment, event) {
   const checkout = event?.data?.object;
@@ -113,4 +149,9 @@ function createStripeSandboxRefund({ apiKey, fetchImpl = global.fetch }) {
   };
 }
 
-module.exports = { createStripeSandboxCheckout, applyVerifiedStripeSandboxEvent, createStripeSandboxRefund };
+module.exports = {
+  createStripeSandboxCheckout,
+  applySignedStripeSandboxEvent,
+  applyVerifiedStripeSandboxEvent,
+  createStripeSandboxRefund,
+};

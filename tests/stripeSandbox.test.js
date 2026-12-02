@@ -92,3 +92,39 @@ test('Stripe sandbox refund sends only a bounded server refund amount with a sta
   assert.deepEqual(await refund(payment, request), expected);
   assert.equal(keys[0], keys[1]);
 });
+
+test('Stripe sandbox applies only a fresh signed test event over the original request bytes', () => {
+  const { createHmac } = require('node:crypto');
+  const { applySignedStripeSandboxEvent } = require('../backend/services/stripeSandbox');
+  const secret = 'whsec_local_fixture';
+  const now = 1764619200;
+  const payment = { orderId: order.id, checkoutId: 'cs_test_checkout', totalCents: order.totalCents, status: 'pending' };
+  const event = {
+    id: 'evt_local_fixture', livemode: false, type: 'checkout.session.async_payment_succeeded',
+    data: { object: {
+      id: payment.checkoutId, livemode: false, amount_total: payment.totalCents,
+      currency: 'pln', client_reference_id: order.id, metadata: { orderId: order.id },
+      payment_status: 'paid', payment_intent: 'pi_test',
+    } },
+  };
+  const rawBody = Buffer.from(JSON.stringify(event, null, 2));
+  function header(payload, timestamp = now, key = secret) {
+    const digest = createHmac('sha256', key).update(timestamp + '.').update(payload).digest('hex');
+    return 't=' + timestamp + ',v1=' + '0'.repeat(64) + ',v1=' + digest;
+  }
+  const apply = (body, signature, state = payment) =>
+    applySignedStripeSandboxEvent(state, { rawBody: body, signature, secret, nowSeconds: now });
+
+  const signed = header(rawBody);
+  assert.throws(() => apply(rawBody, signed + ',t=' + now), /signature/i);
+  assert.throws(() => apply(rawBody.toString(), signed), /signature/i);
+  const updated = apply(rawBody, signed);
+  assert.deepEqual(updated, { ...payment, status: 'paid', paymentIntentId: 'pi_test' });
+  assert.equal(apply(rawBody, signed, updated), updated);
+  assert.throws(() => apply(Buffer.from(JSON.stringify(event)), signed), /signature/i);
+  assert.throws(() => apply(rawBody, header(rawBody, now - 301)), /signature/i);
+  assert.throws(() => apply(rawBody, header(rawBody, now + 301)), /signature/i);
+  assert.throws(() => apply(rawBody, header(rawBody, now, 'whsec_wrong_fixture')), /signature/i);
+  const live = Buffer.from(JSON.stringify({ ...event, livemode: true }));
+  assert.throws(() => apply(live, header(live)), /sandbox event/i);
+});
