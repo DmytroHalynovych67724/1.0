@@ -103,7 +103,7 @@ async function verifyBackup(filename, { requireManifest = false } = {}) {
   if (manifest && (manifest.version !== 1 || manifest.sha256 !== hash)) throw failure('BACKUP_CHECKSUM_MISMATCH');
   const verified = inspectDatabase(absolute);
   if (manifest && JSON.stringify(manifest.rowCounts) !== JSON.stringify(verified.rowCounts)) throw failure('BACKUP_ROW_COUNTS_MISMATCH');
-  return { filename: absolute, sha256: hash, manifestVerified: Boolean(manifest), ...verified };
+  return { filename: absolute, sha256: hash, manifestVerified: Boolean(manifest), createdAt: manifest?.createdAt, provider: manifest?.provider, ...verified };
 }
 
 async function restoreBackup(filename, output) {

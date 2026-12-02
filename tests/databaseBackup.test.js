@@ -74,3 +74,44 @@ for (const mode of ['sqlite', 'portable']) test(`database backup and separate-fi
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('backup inventory flags incomplete and corrupt copies while identifying the latest verified copy', async t => {
+  const { inventoryBackups } = require('../backend/utils/databaseBackupInventory');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'nashary-backup-inventory-'));
+  t.after(() => {
+    assert.equal(path.dirname(path.resolve(folder)), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(folder).startsWith('nashary-backup-inventory-'));
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  const sourcePath = path.join(folder, 'source.sqlite');
+  fixture(sourcePath);
+  const copies = path.join(folder, 'copies');
+  const source = createLocalDatabase(sourcePath, { readonly: true, fileMustExist: true });
+  async function add(name, createdAt) {
+    const file = path.join(copies, name + '.sqlite');
+    const manifest = await backupDatabase(source, file);
+    fs.writeFileSync(file + '.manifest.json', JSON.stringify({ ...manifest, createdAt }));
+    return file;
+  }
+  try {
+    await add('old', '2026-10-28T00:00:00.000Z');
+    await add('latest-good', '2026-11-01T00:00:00.000Z');
+    const broken = await add('broken', '2026-12-01T00:00:00.000Z');
+    fs.appendFileSync(broken, Buffer.from([255]));
+    fs.copyFileSync(sourcePath, path.join(copies, 'missing.sqlite'));
+    fs.writeFileSync(path.join(copies, 'orphan.sqlite.manifest.json'), '{}');
+  } finally {
+    await source.close();
+  }
+
+  const before = fs.readdirSync(copies).map(name => [name, fs.readFileSync(path.join(copies, name))]);
+  const report = await inventoryBackups(copies, { days: 30, now: Date.parse('2026-12-02T00:00:00.000Z') });
+  const byName = Object.fromEntries(report.copies.map(copy => [copy.file, copy]));
+  assert.equal(byName['old.sqlite'].status, 'past_retention');
+  assert.equal(byName['latest-good.sqlite'].status, 'past_retention');
+  assert.deepEqual(report.latestVerified, { sqlite: 'latest-good.sqlite' });
+  assert.equal(byName['broken.sqlite'].issue, 'BACKUP_CHECKSUM_MISMATCH');
+  assert.equal(byName['missing.sqlite'].issue, 'MANIFEST_MISSING');
+  assert.equal(byName['orphan.sqlite'].issue, 'SNAPSHOT_MISSING');
+  assert.deepEqual(fs.readdirSync(copies).map(name => [name, fs.readFileSync(path.join(copies, name))]), before);
+});
