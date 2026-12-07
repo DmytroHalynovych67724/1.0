@@ -32,8 +32,20 @@ html[data-theme='dark'] .promo-trade { background: #242830; color: var(--ink); }
 .storefront-products .section-head .section-label { display: inline-block; margin-bottom: 9px; color: var(--muted); }
 .product-card-react { box-shadow: none; transition: border-color .18s, box-shadow .18s; }
 html .product-card-react .product-card-react__media { background: transparent; overflow: hidden; }
-.product-card-react__media > a { display: block; }
-html .product-card-react .product-card-react__media img { display: block; padding: 0; }
+.product-card-react__media > a {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+html .product-card-react .product-card-react__media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border-radius: 12px;
+}
 .product-title { line-height: 1.45; letter-spacing: -.015em; }
 .product-card-react .condition { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
 .product-card-react .product-card-badges span.is-urgent { background: var(--canvas-2); color: var(--muted); }
