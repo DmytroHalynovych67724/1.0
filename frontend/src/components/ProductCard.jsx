@@ -74,7 +74,7 @@ export default function ProductCard({ product, view = 'grid', conditionContext, 
           onMouseMove={selectImage}
           onMouseLeave={() => setActiveImage(0)}
         >
-          <ProductImage src={images[activeImage] || images[0]} category={product.category} language={language} alt={product.title} loading="lazy" decoding="async"/>
+          <ProductImage thumbnail src={images[activeImage] || images[0]} category={product.category} language={language} alt={product.title} loading="lazy" decoding="async"/>
         </Link>
         {showCondition && (
           <span className={`condition condition--${product.condition}`}>

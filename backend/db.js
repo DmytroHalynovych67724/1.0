@@ -817,6 +817,9 @@ async function initDB() {
     await migrateProducts(db);
     await migrateInventoryMovements(db);
     await migrateOrders(db);
+    if (!turso && ['development', 'test'].includes(process.env.NODE_ENV)) {
+      await require('./utils/stripeSandboxSchema').migrateStripeSandbox(db);
+    }
     await migrateSellerSales(db);
     await migratePromotions(db);
     await migrateChats(db);

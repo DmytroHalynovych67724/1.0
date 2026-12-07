@@ -14,3 +14,12 @@ test('listing photos accept phone-sized files and preserve proportions without e
   assert.throws(() => fitPhoto(10000, 10000), /dimensions/);
   assert.throws(() => fitPhoto(0, 3000), /dimensions/);
 });
+
+test('only locally hosted catalog photos are mapped to generated thumbnails', async () => {
+  const { localCatalogThumbnail } = await import('../frontend/src/photoPolicy.mjs');
+  const hash = 'a'.repeat(64);
+  assert.equal(localCatalogThumbnail('http://127.0.0.1:3000/media/' + hash + '.png'), 'http://127.0.0.1:3000/media/thumbnails/' + hash + '.webp');
+  assert.equal(localCatalogThumbnail('https://cdn.example.test/media/' + hash + '.png'), '');
+  assert.equal(localCatalogThumbnail('http://localhost:3000/media/manifest.json'), '');
+  assert.equal(localCatalogThumbnail('http://localhost.example.test/media/' + hash + '.png'), '');
+});

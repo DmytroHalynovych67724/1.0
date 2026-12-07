@@ -15,3 +15,16 @@ export const photoCopy = {
   pl: { hint: 'JPG, PNG lub WebP do 15 MB. Zdjęcia optymalizujemy przed zapisem. Do 8 zdjęć; dodaj zbliżenia stanu i wad.', busy: 'Optymalizuję zdjęcia…', added: 'Dodano zdjęcia', skipped: 'Pominięto', format: 'Obsługiwane są JPG, PNG i WebP. HEIC przekonwertuj na JPG.', size: 'Plik jest pusty lub przekracza 15 MB.', dimensions: 'Zbyt duża rozdzielczość zdjęcia.', decode: 'Nie udało się odczytać lub zoptymalizować zdjęcia. Wybierz inny plik.', limit: 'Ogłoszenie może mieć do 8 zdjęć.', cover: 'Zdjęcie główne', makeCover: 'Ustaw jako główne', remove: 'Usuń zdjęcie' },
   en: { hint: 'JPG, PNG or WebP up to 15 MB. Photos are optimized before saving. Up to 8 photos; add close-ups of condition and defects.', busy: 'Optimizing photos…', added: 'Photos added', skipped: 'Skipped', format: 'Use JPG, PNG or WebP. Convert HEIC to JPG first.', size: 'The file is empty or exceeds 15 MB.', dimensions: 'Photo resolution is too large.', decode: 'Could not read or optimize this photo. Try another file.', limit: 'A listing can contain up to 8 photos.', cover: 'Cover photo', makeCover: 'Make cover', remove: 'Remove photo' },
 };
+
+export function localCatalogThumbnail(value) {
+  try {
+    const url = new URL(value);
+    const match = url.pathname.match(/^\/media\/([a-f0-9]{64})\.(?:jpeg|png|gif|webp)$/);
+    if (!match || url.protocol !== 'http:' || url.username || url.password ||
+        !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return '';
+    url.pathname = '/media/thumbnails/' + match[1] + '.webp';
+    return url.href;
+  } catch {
+    return '';
+  }
+}

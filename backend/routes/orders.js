@@ -1,6 +1,7 @@
 const { listSales, changeSale, saveShipment } = require('../models/sales');
 const express = require('express');
 const { getDatabaseInfo } = require('../db');
+const { orderPayment: stripeSandboxOrder } = require('./stripeSandbox');
 const { listInPostSandboxLockers } = require('../services/inpostSandbox');
 const { createOrder, getOrder, listOrders, updateOrderStatus } = require('../models/orders');
 const { requireAdmin, requireAuth } = require('../middleware/auth');
@@ -21,6 +22,9 @@ function inPostSandboxEnabled() {
 }
 
 router.use(requireAuth);
+router.route('/:id/stripe-sandbox')
+  .get(asyncHandler(stripeSandboxOrder))
+  .post(asyncHandler(stripeSandboxOrder));
 
 router.get('/inpost-sandbox/points', asyncHandler(async (req, res) => {
   if (!inPostSandboxEnabled()) throw new AppError(404, 'NOT_FOUND', 'Test point directory is disabled');

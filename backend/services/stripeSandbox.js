@@ -40,7 +40,7 @@ function createStripeSandboxCheckout({ apiKey, returnUrl, storeId, fetchImpl = g
         region !== 'pl' || currency !== 'PLN' || !Number.isSafeInteger(totalCents) || totalCents <= 0 ||
         !Array.isArray(items) || owner !== storeId ||
         items.some(item => item?.sellerId !== owner || item.sellerType !== 'store' || item.condition !== 'new')) {
-      throw new Error('Order is not eligible for Stripe sandbox');
+      throw Object.assign(new Error('Order is not eligible for Stripe sandbox'), { code: 'STRIPE_ORDER_INELIGIBLE' });
     }
 
     const body = new URLSearchParams({
@@ -68,7 +68,7 @@ function createStripeSandboxCheckout({ apiKey, returnUrl, storeId, fetchImpl = g
   };
 }
 
-function verifyStripeSandboxEvent(rawBody, signature, secret, nowSeconds) {
+function verifyStripeSandboxEvent(rawBody, signature, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
   const invalid = () => new Error('Invalid Stripe sandbox webhook signature');
   if (!Buffer.isBuffer(rawBody) || typeof signature !== 'string' || signature.length > 4096 ||
       typeof secret !== 'string' || !/^whsec_\S+$/.test(secret) || !Number.isSafeInteger(nowSeconds)) throw invalid();
@@ -152,6 +152,7 @@ function createStripeSandboxRefund({ apiKey, fetchImpl = global.fetch }) {
 module.exports = {
   createStripeSandboxCheckout,
   applySignedStripeSandboxEvent,
+  verifyStripeSandboxEvent,
   applyVerifiedStripeSandboxEvent,
   createStripeSandboxRefund,
 };

@@ -2046,3 +2046,92 @@ test('InPost test-only point lookup requires sign-in and an explicit Poland sand
     delete app.locals.inPostSandboxLookup;
   }
 });
+
+test('Stripe sandbox HTTP persists a verified payment exactly once and preserves the order', async () => {
+  const { createHmac } = require('node:crypto');
+  const buyer = await registerAndLogin('stripe-sandbox');
+  const admin = (await request('/api/auth/me', { token: adminToken })).body.user;
+  const product = await createProduct({ title: 'Sandbox shop phone', condition: 'new', sellerType: 'store', price: 100, stock: 3 });
+  const order = await request('/api/orders', { method: 'POST', token: buyer.token, body: {
+    items: [{ id: product.id, qty: 1 }], promoCode: 'STARTPL10',
+    customerName: 'Test Buyer', phone: '+48123123123', email: 'buyer@example.test',
+    deliveryMethod: 'shipping', address: 'Testowa 1, Warszawa',
+  } });
+  assert.equal(order.response.status, 201);
+  assert.equal(order.body.total, 109.99);
+  const credentials = { storeId: admin.id, secret: 'whsec_local_fixture', apiKey: 'sk_test_local', returnUrl: 'http://localhost:5173/account' };
+  let checkoutCalls = 0;
+  app.locals.stripeSandbox = { ...credentials, fetchImpl: async (_url, options) => {
+    assert.equal(options.body.get('line_items[0][price_data][unit_amount]'), '10999');
+    checkoutCalls += 1;
+    return Response.json({ id: 'cs_test_http', livemode: false, url: 'https://checkout.stripe.com/c/pay/cs_test_http' });
+  } };
+  const path = '/api/orders/' + order.body.id + '/stripe-sandbox';
+  const create = token => request(path, { method: 'POST', body: {}, token });
+  const send = async (event, key = credentials.secret) => {
+    const raw = JSON.stringify(event, null, 2);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const digest = createHmac('sha256', key).update(timestamp + '.' + raw).digest('hex');
+    return fetch(baseUrl + '/api/orders/stripe-sandbox/webhook', {
+      method: 'POST', body: raw,
+      headers: { 'Content-Type': 'application/json', 'Stripe-Signature': 't=' + timestamp + ',v1=' + digest },
+    });
+  };
+  try {
+    assert.equal((await create(adminToken)).response.status, 403);
+    const session = await create(buyer.token);
+    assert.equal(session.response.status, 200);
+    assert.equal(session.body.status, 'pending');
+    assert.equal((await create(buyer.token)).body.checkoutId, 'cs_test_http');
+    assert.equal(checkoutCalls, 1);
+    const event = {
+      id: 'evt_http_paid', livemode: false, type: 'checkout.session.completed',
+      data: { object: {
+        id: 'cs_test_http', livemode: false, amount_total: Math.round(order.body.total * 100), currency: 'pln',
+        client_reference_id: order.body.id, metadata: { orderId: order.body.id },
+        payment_status: 'paid', payment_intent: 'pi_http_paid',
+      } },
+    };
+    assert.equal((await send(event, 'whsec_invalid')).status, 400);
+    const wrongTotal = { ...event, id: 'evt_wrong_total', data: { object: { ...event.data.object, amount_total: 1 } } };
+    assert.equal((await send(wrongTotal)).status, 200);
+    assert.equal((await request(path, { token: buyer.token })).body.status, 'pending');
+    const deliveries = await Promise.all([send(event), send(event)]);
+    assert.deepEqual(deliveries.map(result => result.status), [200, 200]);
+    assert.deepEqual((await Promise.all(deliveries.map(async result => (await result.json()).duplicate))).sort(), [false, true]);
+    await database.closeDB();
+    await setup();
+    const state = await request(path, { token: buyer.token });
+    assert.equal(state.body.status, 'paid');
+    assert.equal(state.body.paymentIntentId, 'pi_http_paid');
+    assert.equal((await request('/api/orders/' + order.body.id, { token: buyer.token })).body.status, 'created');
+    assert.equal((await request('/api/products/' + product.id)).body.stock, 2);
+  } finally {
+    delete app.locals.stripeSandbox;
+  }
+  assert.equal((await create(buyer.token)).response.status, 404);
+});
+
+test('local catalog photo storage serves only image paths from the configured directory', async t => {
+  const folder = fs.mkdtempSync(path.join(tempDirectory, 'local-media-'));
+  const hash = 'a'.repeat(64);
+  const bytes = Buffer.from('iVBORw0KGgo=', 'base64');
+  fs.mkdirSync(path.join(folder, 'thumbnails'));
+  fs.writeFileSync(path.join(folder, hash + '.png'), bytes);
+  fs.writeFileSync(path.join(folder, 'thumbnails', hash + '.webp'), Buffer.from('RIFF0000WEBP'));
+  fs.writeFileSync(path.join(folder, 'manifest.json'), '{}');
+  t.after(() => { delete app.locals.localCatalogMedia; });
+  app.locals.localCatalogMedia = folder;
+  const url = '/media/' + hash + '.png';
+  const original = await fetch(baseUrl + url);
+  assert.equal(original.status, 200);
+  assert.equal(original.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await original.arrayBuffer()), bytes);
+  const thumbnail = await fetch(baseUrl + '/media/thumbnails/' + hash + '.webp');
+  assert.equal(thumbnail.status, 200);
+  assert.equal(thumbnail.headers.get('content-type'), 'image/webp');
+  assert.equal((await fetch(baseUrl + '/media/manifest.json')).status, 404);
+  assert.equal((await fetch(baseUrl + '/media/thumbnails/manifest.json')).status, 404);
+  delete app.locals.localCatalogMedia;
+  assert.equal((await fetch(baseUrl + url)).status, 404);
+});

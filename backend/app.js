@@ -11,11 +11,12 @@ const cors = require('cors');
 const { getCorsOptions, getJwtSecret } = require('./config');
 const { getDatabaseInfo, initDB } = require('./db');
 const { bootstrapAdminFromEnv } = require('./services/admin');
-const { AppError, sendError } = require('./utils/errors');
+const { AppError, asyncHandler, sendError } = require('./utils/errors');
 
 const productsRouter = require('./routes/products');
 const authRouter = require('./routes/auth');
 const ordersRouter = require('./routes/orders');
+const { webhook: stripeSandboxWebhook } = require('./routes/stripeSandbox');
 const chatsRouter = require('./routes/chats');
 const trustRouter = require('./routes/trust');
 const rewardsRouter = require('./routes/rewards');
@@ -40,8 +41,7 @@ app.use(
 );
 app.use(cors(getCorsOptions()));
 app.use(morgan('dev'));
-app.use(express.json({ limit: '8mb' }));
-app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use('/media', require('./routes/localCatalogMedia'));
 const frontendRoot = path.join(__dirname, '..', 'frontend');
 const frontendDist = path.join(frontendRoot, 'dist');
 app.use('/assets', express.static(path.join(frontendRoot, 'assets')));
@@ -71,6 +71,10 @@ const authLimiter = rateLimit({
   },
 });
 app.use('/api/', apiLimiter);
+app.post('/api/orders/stripe-sandbox/webhook', express.raw({ type: 'application/json', limit: '256kb', inflate: false }),
+  asyncHandler(stripeSandboxWebhook));
+app.use(express.json({ limit: '8mb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 app.get('/api/health', (req, res) => {
   const health = { status: 'ok', service: 'na-shary-api' };

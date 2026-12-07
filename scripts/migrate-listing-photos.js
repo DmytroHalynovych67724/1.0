@@ -84,8 +84,9 @@ function replacePhotoLinks(db, entries, base) {
 
 async function migrateListingPhotos({ input, archive, output, baseUrl }) {
   const base = new URL(baseUrl);
-  if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
-    throw new Error('Provide an HTTPS asset directory without credentials, query or fragment');
+  const localHttp = base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
+  if ((base.protocol !== 'https:' && !localHttp) || base.username || base.password || base.search || base.hash) {
+    throw new Error('Provide an HTTPS or loopback HTTP asset directory without credentials, query or fragment');
   }
   if (!base.pathname.endsWith('/')) base.pathname += '/';
   const destination = privateOutput(output);
