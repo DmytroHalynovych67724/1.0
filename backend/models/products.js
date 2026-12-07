@@ -1,7 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
-const { getDB } = require('../db');
+const { getDB, getDatabaseInfo } = require('../db');
 const { currencyForRegion, normalizeRegion } = require('../utils/regions');
-const { demoCatalogEnabled, SHOWCASE_IDS } = require('../utils/catalog');
+const { allowDemoPurchase, demoCatalogEnabled, SHOWCASE_IDS } = require('../utils/catalog');
 const { normalizeInspection, normalizeDeviceDetails } = require('../utils/deviceCondition');
 const { inventoryParameters, inventoryWriteGuard, inventoryConflict } = require('../utils/inventoryCodes');
 
@@ -68,6 +68,7 @@ function normalizeProduct(row) {
     sellerAccountStatus: row.sellerAccountStatus || 'active',
     sellerCanSellNew: row.sellerRole === 'admin' || Boolean(row.sellerCanSellNew),
     isDemo: row.id.startsWith('demo-'),
+    ...(allowDemoPurchase(row.id, getDatabaseInfo().provider) ? { demoPurchase: true } : {}),
   };
 }
 

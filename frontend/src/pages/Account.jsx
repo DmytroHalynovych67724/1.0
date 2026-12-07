@@ -218,6 +218,7 @@ const orderGiftLabels = {
 };
 
 const paymentStatusLabels = {
+  demo: { pl: 'Zamówienie testowe', uk: 'Тестове замовлення', en: 'Test order' },
   awaiting_payment: { pl: 'Oczekuje na płatność', uk: 'Очікує на оплату', en: 'Awaiting payment' },
   awaiting_transfer: { pl: 'Oczekuje na przelew', uk: 'Очікує на переказ', en: 'Awaiting transfer' },
   due_on_delivery: { pl: 'Płatność przy odbiorze', uk: 'Оплата при отриманні', en: 'Payment on collection' },

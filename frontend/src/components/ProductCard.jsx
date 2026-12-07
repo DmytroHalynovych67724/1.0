@@ -121,6 +121,7 @@ export default function ProductCard({ product, view = 'grid', conditionContext, 
         <Link className="product-title" to={`/product/${product.id}`}>
           {product.title}
         </Link>
+        {product.seller && !product.seller.startsWith('NaShary DEMO') && <small className="product-kicker">{product.seller}</small>}
         {showBadges && (
           <div className="product-card-badges">
             {product.urgent && <span className="is-urgent">{c.urgent}</span>}
@@ -130,12 +131,12 @@ export default function ProductCard({ product, view = 'grid', conditionContext, 
           </div>
         )}
         <div className="product-card-buy">
-          <small className={`product-supply-status${product.isDemo ? '' : ` is-${available}`}`}>{product.isDemo ? demoLabel : supply[available]}</small>
+          <small className={`product-supply-status${product.isDemo ? '' : ` is-${available}`}`}>{product.isDemo && !product.demoPurchase ? demoLabel : supply[available]}</small>
           <div className="product-price">
             <strong>{formatPrice(product.price, product.currency)}</strong>
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
           </div>
-          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : !product.isDemo && <button
+          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : (!product.isDemo || product.demoPurchase) && <button
             className="primary-button"
             type="button"
             disabled={!canBuyListing(user, product)}

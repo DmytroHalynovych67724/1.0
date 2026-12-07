@@ -119,6 +119,13 @@ export default function Cart() {
   const controls = cartControls[language] || cartControls.pl;
   const oc = ownerCopy[language] || ownerCopy.pl;
   const containsOwn = cart.some((item) => ownsListing(user, item.product));
+  const demoCart = cart.some(item => item.product.demoPurchase);
+  const mixedCart = demoCart && cart.some(item => !item.product.demoPurchase);
+  const test = {
+    uk: { note: 'Тестова покупка. Оплати та відправлення не буде.', submit: 'Оформити тестове замовлення', saved: 'Тестове замовлення оформлено', mixed: 'Для тестових товарів потрібне окреме замовлення.' },
+    pl: { note: 'Zakup testowy. Zamówienie nie zostanie opłacone ani wysłane.', submit: 'Złóż zamówienie testowe', saved: 'Zamówienie testowe złożone', mixed: 'Produkty testowe wymagają oddzielnego zamówienia.' },
+    en: { note: 'Test purchase. No payment or shipment will occur.', submit: 'Place test order', saved: 'Test order placed', mixed: 'Test items require a separate order.' },
+  }[language] || { note: 'Test purchase. No payment or shipment will occur.', submit: 'Place test order', saved: 'Test order placed', mixed: 'Test items require a separate order.' };
   const navigate = useNavigate();
   const [promoCode, setPromoCode] = useState('');
   const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', deliveryOption: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
@@ -155,6 +162,7 @@ export default function Cart() {
     event.preventDefault();
     if (submitting.current) return;
     if (containsOwn) return flash(oc.cart);
+    if (mixedCart) return flash(test.mixed);
     if (!user) return;
     if (!selectedDelivery || !selectedPayment) return flash(c.unavailable);
     const checkoutPayload = {
@@ -188,7 +196,7 @@ export default function Cart() {
         }),
       });
       setCart([]);
-      flash(`#${order.id.slice(0, 8)} · ${c.created}`);
+      flash(`#${order.id.slice(0, 8)} · ${order.checkout?.demoPurchase ? test.saved : c.created}`);
       navigate('/account?tab=orders');
     } catch (error) {
       if (error.code === 'PRODUCT_NOT_IN_STOCK') { flash((supplyCopy[language] || supplyCopy.pl).changed); return; }
@@ -267,7 +275,7 @@ export default function Cart() {
                 <PaymentMark method={method} /><span><b>{localized(paymentNames, method, language)}</b><small>{localized(paymentDescriptions, method, language)}</small></span><span className="payment-radio" />
               </button>)}
             </div>
-            <p className="checkout-note">{c.onlinePending}</p>
+            {!demoCart && <p className="checkout-note">{c.onlinePending}</p>}
             <label className="checkout-comment">{c.comment}<textarea value={checkout.comment} onChange={change('comment')} placeholder={c.commentPlaceholder} maxLength="500" /></label>
           </section>
         </>}
@@ -275,11 +283,12 @@ export default function Cart() {
 
       <aside className="cart-summary">
         <h2>{t('summary')}</h2>
+        {demoCart && <p className="checkout-note" role="status">{mixedCart ? test.mixed : test.note}</p>}
         <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div>{user && <><div><dt>{c.shippingPrice}</dt><dd>{!selectedDelivery ? '—' : shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{selectedDelivery ? formatPrice(total, currency) : '—'}</dd></div></>}</dl>
         {user ? <>
           {selectedDelivery && <div className="summary-choice"><DeliveryMark option={selectedDelivery} compact /><div><span>{selectedDelivery.carrier}</span><small>{packageCount} {packageCount === 1 ? c.package : c.packages} · {c.serverTariff}</small></div></div>}
           <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /></div></label>
-          <button className="primary-button primary-button--wide" disabled={busy || containsOwn || !selectedDelivery || !selectedPayment} type="submit">{busy ? '…' : c.order}</button>
+          <button className="primary-button primary-button--wide" disabled={busy || containsOwn || mixedCart || !selectedDelivery || !selectedPayment} type="submit">{busy ? '…' : demoCart ? test.submit : c.order}</button>
           <small>{c.check}</small>
         </> : <>
           <p className="checkout-note">{controls.signIn}</p>

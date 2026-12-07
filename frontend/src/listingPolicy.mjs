@@ -5,8 +5,8 @@ export function ownsListing(user, product) {
 }
 
 export function canBuyListing(user, product) {
-  return Boolean(product && !ownsListing(user, product) && !product.isDemo &&
-    !(product.condition === 'new' && product.sellerCanSellNew === false) &&
+  return Boolean(product && !ownsListing(user, product) && (!product.isDemo || product.demoPurchase) &&
+    !(product.condition === 'new' && !product.demoPurchase && product.sellerCanSellNew === false) &&
     availabilityFor(product) === 'in_stock' && (!product.status || product.status === 'active') &&
     (!product.moderationStatus || product.moderationStatus === 'approved') && product.sellerAccountStatus !== 'suspended');
 }

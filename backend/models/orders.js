@@ -4,7 +4,7 @@ const { getDB } = require('../db');
 const { AppError } = require('../utils/errors');
 const { currencyForRegion, normalizeRegion } = require('../utils/regions');
 const { paymentStatusFor, resolveDelivery, resolvePayment } = require('../utils/fulfillment');
-const { demoCatalogEnabled } = require('../utils/catalog');
+const { allowDemoPurchase, demoCatalogEnabled } = require('../utils/catalog');
 
 function parseItems(value) {
   try {
@@ -52,6 +52,12 @@ function normalizeOrder(row) {
 async function createOrder({ userId, items, checkout: checkoutData = {}, promoCode = '' }) {
   const db = getDB();
 
+  const demoCount = items.filter(item => allowDemoPurchase(item.id, db.kind)).length;
+  const demoPurchase = demoCount > 0;
+  if (demoPurchase && demoCount !== items.length) {
+    throw new AppError(409, 'DEMO_CART_MIXED', 'Test items need a separate order');
+  }
+
   const processOrder = db.transaction(async () => {
     const snapshot = [];
     let totalCents = 0;
@@ -72,7 +78,7 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
         .get(item.id);
 
       if (!product || product.status !== 'active' || product.moderationStatus !== 'approved' ||
-          product.sellerAccountStatus === 'suspended' || (product.condition === 'new' && !product.id.startsWith('demo-') && !product.sellerCanSellNew) || (product.id.startsWith('demo-showcase-') || (!demoCatalogEnabled() && product.id.startsWith('demo-')))) {
+          product.sellerAccountStatus === 'suspended' || (product.condition === 'new' && !product.id.startsWith('demo-') && !product.sellerCanSellNew) || (!demoPurchase && (product.id.startsWith('demo-showcase-') || (!demoCatalogEnabled() && product.id.startsWith('demo-'))))) {
         throw new AppError(
           409,
           'PRODUCT_UNAVAILABLE',
@@ -218,7 +224,7 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
       }
     }
     const paymentMethod = resolvePayment(orderRegion, checkoutData.paymentMethod, delivery.kind);
-    const paymentStatus = paymentStatusFor(paymentMethod);
+    const paymentStatus = demoPurchase ? 'demo' : paymentStatusFor(paymentMethod);
     let shippingCents = delivery.priceCents * (deliveryMethod === 'shipping' ? packageCount : 1);
     let shippingDiscountCents = 0;
     let discountCents = 0;
@@ -389,6 +395,7 @@ async function createOrder({ userId, items, checkout: checkoutData = {}, promoCo
           packageCount,
           paymentMethod,
           paymentStatus,
+          ...(demoPurchase ? { demoPurchase: true } : {}),
           ...(rewardGift ? { reward: { type: 'gift', key: rewardGift } } : {}),
         }),
         orderRegion,

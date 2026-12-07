@@ -3,6 +3,33 @@ const bcrypt = require('bcryptjs');
 const { exportDemoProducts } = require('../seed');
 const { currencyForRegion } = require('../utils/regions');
 
+const polishExamples = {
+  'demo-macbook-air-m2': {
+    seller: 'Kuba W.',
+    description: 'MacBook Air M2, 8 GB RAM i 256 GB SSD. Laptop ma drobny ślad na pokrywie, sprawną klawiaturę i ładowarkę w zestawie. Odbiór we Wrocławiu.',
+  },
+  'demo-sony-headphones': {
+    seller: 'Ola R.',
+    description: 'Sony WH-1000XM5 z etui i przewodem USB-C. Nauszniki są czyste, a zawiasy bez luzu. Odbiór w Gdańsku lub wysyłka.',
+  },
+  'demo-ps5-slim': {
+    seller: 'Marek K.',
+    description: 'PlayStation 5 Slim z napędem, jednym DualSense i kompletem kabli. Konsola ma niewielkie ślady na obudowie. Odbiór w Lublinie.',
+  },
+  'demo-switch-oled': {
+    seller: 'Piksel i Półka',
+    description: 'Nintendo Switch OLED w białej wersji. W zestawie są stację dokującą, dwa Joy-Cony i przewód HDMI. Magazyn w Katowicach.',
+  },
+  'demo-monitor-lg': {
+    seller: 'Ania P.',
+    description: 'LG UltraGear 27 cali, 144 Hz, z podstawą i zasilaczem. Obudowa ma drobną rysę przy podstawie. Odbiór osobisty w Łodzi.',
+  },
+  'demo-pl-keychron': {
+    seller: 'Klawisze na Półce',
+    description: 'Keychron K8 Pro RGB w układzie TKL. Nowa klawiatura z kablem USB-C i narzędziem do zdejmowania nasadek. Magazyn w Poznaniu.',
+  },
+};
+
 function showcaseProducts() {
   const catalog = exportDemoProducts();
   const old = new Set(['demo-iphone-15','demo-galaxy-s23','demo-ua-iphone-14','demo-eu-pixel-8']);
@@ -26,16 +53,20 @@ function showcaseProducts() {
       }
     }
   }
-  return selected.map(item=>({
-    ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title, images:item.images.map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
-    description:'DEMO · Демонстраційний товар NaShary. Ціна, залишок і стан тестові. Фото ілюстративне. Товар не продається. / Produkt demonstracyjny, nie na sprzedaż. / Demo listing, not for sale.',
-    stock:item.condition==='new'?3:1, warranty:'none', inspection:{}, deviceDetails:{},
-    sellerType:item.condition==='new'?'store':'private', negotiable:false,
-    supplyDetails:{ sku:'SHOWCASE-'+item.id.replace(/^demo-/,''), availability:'in_stock',
+  return selected.map(item => {
+    const example = item.region === 'pl' ? polishExamples[item.id] : undefined;
+    return {
+      ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title, images:item.images.map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
+      seller: example?.seller || `NaShary DEMO · ${item.region.toUpperCase()} ${item.condition === 'new' ? 'Store' : 'Seller'}`,
+      description: example?.description || 'DEMO · Демонстраційний товар NaShary. Ціна, залишок і стан тестові. Фото ілюстративне. Товар не продається. / Produkt demonstracyjny, nie na sprzedaż. / Demo listing, not for sale.',
+      stock:item.condition==='new'?3:1, warranty:'none', inspection:{}, deviceDetails:{},
+      sellerType:item.condition==='new'?'store':'private', negotiable:false,
+      supplyDetails:{ sku:'SHOWCASE-'+item.id.replace(/^demo-/,''), availability:'in_stock',
       deliveryTerms:'DEMO — не є пропозицією доставки. / Not a delivery offer.',
       warrantyTerms:'DEMO — не є умовами гарантії. / Not warranty terms.',
       returnTerms:'DEMO — товар не продається. / Not for sale.' },
-  }));
+    };
+  });
 }
 
 async function populateShowcase(db, { ownerUsername } = {}) {
@@ -61,11 +92,10 @@ async function populateShowcase(db, { ownerUsername } = {}) {
     for (const product of products) {
       if (await db.prepare('SELECT id FROM products WHERE id=?').get(product.id)) { skipped++; continue; }
       const sellerId=owners.get(`${product.region}:${product.sellerType}`);
-      const seller=`NaShary DEMO · ${product.region.toUpperCase()} ${product.sellerType==='store'?'Store':'Seller'}`;
       const result=await db.prepare(`INSERT OR IGNORE INTO products (id,title,description,price,priceCents,images,specs,category,location,condition,brand,model,stock,seller,sellerType,delivery,warranty,negotiable,status,urgent,inspection,deviceDetails,supplyDetails,region,currency,createdBy,createdAt) VALUES (@id,@title,@description,@price,@priceCents,@images,@specs,@category,@location,@condition,@brand,@model,@stock,@seller,@sellerType,@delivery,'none',0,'active',0,'{}','{}',@supplyDetails,@region,@currency,@sellerId,@createdAt)`).run({
         id:product.id,title:product.title,description:product.description,price:product.price,priceCents:Math.round(product.price*100),
         images:JSON.stringify(product.images),specs:JSON.stringify(product.specs || {}),category:product.category,location:product.location,
-        condition:product.condition,brand:product.brand,model:product.model,stock:product.stock,seller,sellerType:product.sellerType,delivery:product.delivery,
+        condition:product.condition,brand:product.brand,model:product.model,stock:product.stock,seller:product.seller,sellerType:product.sellerType,delivery:product.delivery,
         supplyDetails:JSON.stringify(product.supplyDetails),region:product.region,currency:product.currency,sellerId,createdAt:Date.now(),
       });
       inserted+=result.changes;

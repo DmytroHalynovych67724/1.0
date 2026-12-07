@@ -42,7 +42,7 @@ async function orderPayment(req, res) {
     if (!stored) throw new AppError(404, 'STRIPE_PAYMENT_NOT_FOUND', 'Test payment not found');
     return res.json(stored);
   }
-  if (row.status !== 'created') throw new AppError(422, 'STRIPE_ORDER_INELIGIBLE', 'Order is not eligible for Stripe sandbox');
+  if (row.status !== 'created' || normalizeOrder(row).checkout.demoPurchase) throw new AppError(422, 'STRIPE_ORDER_INELIGIBLE', 'Order is not eligible for Stripe sandbox');
   if (stored) return res.json(stored);
 
   let session;

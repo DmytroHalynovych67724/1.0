@@ -11,4 +11,9 @@ function isPublicProduct(product) {
     (demoCatalogEnabled() || !product.id.startsWith('demo-') || SHOWCASE_IDS.includes(product.id) || product.id.startsWith('demo-showcase-')));
 }
 
-module.exports = { demoCatalogEnabled, isPublicProduct, SHOWCASE_IDS };
+function allowDemoPurchase(id, databaseKind) {
+  return typeof id === 'string' && id.startsWith('demo-showcase-') && databaseKind === 'sqlite' &&
+    ['development', 'test'].includes(process.env.NODE_ENV) && process.env.LOCAL_DEMO_PURCHASES === 'true';
+}
+
+module.exports = { allowDemoPurchase, demoCatalogEnabled, isPublicProduct, SHOWCASE_IDS };

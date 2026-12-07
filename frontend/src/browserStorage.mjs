@@ -5,7 +5,7 @@ export function compactProduct(product = {}) {
   const textFields = ['id', 'title', 'brand', 'model', 'category', 'location', 'condition', 'currency', 'region', 'seller', 'sellerId', 'sellerType', 'delivery', 'warranty', 'status', 'moderationStatus', 'sellerAccountStatus'];
   for (const key of textFields) if (typeof product[key] === 'string') result[key] = product[key].slice(0, key === 'title' ? 120 : 100);
   for (const key of ['price', 'oldPrice', 'stock', 'sellerRating', 'sellerReviewCount', 'createdAt', 'updatedAt']) if (Number.isFinite(product[key])) result[key] = product[key];
-  for (const key of ['sellerVerified', 'sellerCanSellNew', 'isDemo', 'negotiable', 'urgent']) if (typeof product[key] === 'boolean') result[key] = product[key];
+  for (const key of ['sellerVerified', 'sellerCanSellNew', 'isDemo', 'demoPurchase', 'negotiable', 'urgent']) if (typeof product[key] === 'boolean') result[key] = product[key];
   result.images = (Array.isArray(product.images) ? product.images : []).filter((url) => typeof url === 'string' && url.length < 2048 && !/^(data:|blob:)/i.test(url)).slice(0, 1);
   result.specs = Object.fromEntries(Object.entries(product.specs || {}).slice(0, 26).filter(([, value]) => typeof value === 'string' || typeof value === 'number').map(([key, value]) => [key.slice(0, 40), String(value).slice(0, 80)]));
   result.supplyDetails = Object.fromEntries(Object.entries(product.supplyDetails || {}).slice(0, 12).filter(([, value]) => typeof value === 'string').map(([key, value]) => [key.slice(0, 40), value.slice(0, 300)]));

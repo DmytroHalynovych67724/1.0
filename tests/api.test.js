@@ -1874,16 +1874,23 @@ test('managed showcase fills every category with ordinary demo accounts and cann
   for(const region of ['pl','ua','eu']) {
     const response=await request('/api/products?region='+region);
     const examples=response.body.filter(item=>item.id.startsWith('demo-showcase-'));
-    assert.ok(examples.length>0);assert.ok(examples.every(item=>item.isDemo && !item.sellerVerified && item.description.includes('DEMO')));
+    assert.ok(examples.length>0);assert.ok(examples.every(item=>item.isDemo && !item.sellerVerified && item.description.length > 50));
     const categories=new Set(response.body.map(item=>item.category));
     assert.ok(['Smartfony','Laptopy','Tablety','Gaming','Audio','Monitory','Foto','Akcesoria'].every(category=>categories.has(category)));
   }
   const polishShowcase = await request('/api/products?region=pl&view=cards&limit=48');
   const extraExamples = ['macbook-air-m2', 'sony-headphones', 'ps5-slim', 'switch-oled', 'monitor-lg', 'pl-keychron'];
+  const sellers = new Set();
   for (const id of extraExamples) {
     const listing = polishShowcase.body.items.find(item => item.id === 'demo-showcase-' + id);
     assert.ok(listing?.isDemo && listing.images.length, id);
+    assert.ok(listing.seller && !listing.seller.startsWith('NaShary DEMO'), id);
+    sellers.add(listing.seller);
+    const detail = await request('/api/products/' + listing.id);
+    assert.equal(detail.body.isDemo, true, id);
+    assert.ok(detail.body.description.length > 85, id);
   }
+  assert.equal(sellers.size, 6);
   const id=showcaseProducts()[0].id;
   const buyer=await registerAndLogin('showcase-buyer');
   const order=await request('/api/orders',{method:'POST',token:buyer.token,body:{items:[{id,qty:1}]}});
@@ -1891,6 +1898,26 @@ test('managed showcase fills every category with ordinary demo accounts and cann
   const item=await request('/api/products/'+id);assert.equal(item.body.stock,showcaseProducts()[0].stock);
   const history=(await request('/api/orders?scope=mine',{token:buyer.token})).body;
   assert.equal(history.length,0);
+
+  const oldMode = process.env.LOCAL_DEMO_PURCHASES;
+  process.env.LOCAL_DEMO_PURCHASES = 'true';
+  try {
+    assert.equal((await request('/api/products/' + id)).body.demoPurchase, true);
+    const stockBefore = item.body.stock;
+    const other = await createProduct({ title: 'Non-demo stock' });
+    const mixed = await request('/api/orders', { method: 'POST', token: buyer.token, body: { items: [{ id, qty: 1 }, { id: other.id, qty: 1 }] } });
+    assert.equal(mixed.body.code, 'DEMO_CART_MIXED');
+    const simulated = await request('/api/orders', { method: 'POST', token: buyer.token, body: { items: [{ id, qty: 1 }] } });
+    assert.equal(simulated.response.status, 201);
+    assert.equal(simulated.body.checkout.demoPurchase, true);
+    assert.equal(simulated.body.checkout.paymentStatus, 'demo');
+    assert.equal((await request('/api/products/' + id)).body.stock, stockBefore - 1);
+    const stored = await request('/api/orders/' + simulated.body.id, { token: buyer.token });
+    assert.equal(stored.body.checkout.demoPurchase, true);
+  } finally {
+    if (oldMode === undefined) delete process.env.LOCAL_DEMO_PURCHASES;
+    else process.env.LOCAL_DEMO_PURCHASES = oldMode;
+  }
 });
 
 

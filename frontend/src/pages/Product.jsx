@@ -121,7 +121,7 @@ function ProductDetails({ id }) {
     let active = true;
     Promise.all([
       api(`/products/${product.id}/related`).catch(() => []),
-      product.sellerId
+      !product.isDemo && product.sellerId
         ? api(`/trust/sellers/${product.sellerId}/reviews`).catch(() => ({ rating: null, count: 0, reviews: [] }))
         : Promise.resolve({ rating: null, count: 0, reviews: [] }),
       user
@@ -239,8 +239,8 @@ function ProductDetails({ id }) {
             {categoryLabel(product.category, language) || product.category} · {product.location}
           </span>
           <h1>{product.title}</h1>
-          {product.isDemo && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Демонстраційний товар. Ціна, залишок і стан тестові; фото ілюстративне. Цей товар не продається.' : language === 'en' ? 'Demo listing. Price, stock and condition are test data; photos are illustrative. This item is not for sale.' : 'Produkt demonstracyjny. Cena, stan i ilość są testowe; zdjęcia są ilustracyjne. Produkt nie jest na sprzedaż.'}</p>}
-          <div className="listing-status-row">{!product.isDemo && <span className={availabilityFor(product) === 'in_stock' ? 'is-available' : ''}>{supply[availabilityFor(product)]}</span>}<span>{t(product.condition === 'new' ? 'new' : 'used')}</span>{product.supplyDetails?.marketVersion && <span>{product.supplyDetails.marketVersion}</span>}</div>
+          {product.isDemo && !product.demoPurchase && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Демонстраційний товар. Ціна, залишок і стан тестові; фото ілюстративне. Цей товар не продається.' : language === 'en' ? 'Demo listing. Price, stock and condition are test data; photos are illustrative. This item is not for sale.' : 'Produkt demonstracyjny. Cena, stan i ilość są testowe; zdjęcia są ilustracyjne. Produkt nie jest na sprzedaż.'}</p>}
+          <div className="listing-status-row">{(!product.isDemo || product.demoPurchase) && <span className={availabilityFor(product) === 'in_stock' ? 'is-available' : ''}>{supply[availabilityFor(product)]}</span>}<span>{t(product.condition === 'new' ? 'new' : 'used')}</span>{product.supplyDetails?.marketVersion && <span>{product.supplyDetails.marketVersion}</span>}</div>
           <div className="buy-price">
             {formatPrice(product.price, product.currency)}
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
@@ -255,7 +255,7 @@ function ProductDetails({ id }) {
             type="button"
             onClick={() => addToCart(product)}
           >
-            {product.isDemo ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : t('add')}
+            {product.isDemo && !product.demoPurchase ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : t('add')}
           </button>
           <button className="watch-price-button" type="button" onClick={watchPrice}>♡ {c.watch}</button>
           <button
@@ -288,22 +288,22 @@ function ProductDetails({ id }) {
           {product.brand && product.model && <Link className="model-offers-link" to={`/model/${encodeURIComponent(product.brand)}/${encodeURIComponent(product.model)}`}>{c.modelOffers}</Link>}
           <div className="seller-line">
             <span className="avatar">
-              {product.sellerAvatar ? (
+              {!product.isDemo && product.sellerAvatar ? (
                 <img src={product.sellerAvatar} alt="" />
               ) : (
                 product.seller?.[0] || 'N'
               )}
             </span>
             <div>
-              <small>{t('seller')}</small>
+              <small>{product.isDemo ? (language === 'pl' ? 'Przykładowy sprzedawca' : language === 'en' ? 'Example seller' : 'Демонстраційний продавець') : t('seller')}</small>
               <b>{product.seller}</b>
             </div>
             {product.sellerVerified && <em title={(conditionCopy[language] || conditionCopy.pl).profileHint}>✓ {(conditionCopy[language] || conditionCopy.pl).profile}</em>}
           </div>
-          <div className="seller-rating">
+          {!product.isDemo && <div className="seller-rating">
             <span>{sellerReviews.rating ?? product.sellerRating ? `★ ${Number(sellerReviews.rating ?? product.sellerRating).toFixed(1)}` : c.newSeller}</span>
             <small>{(sellerReviews.count || product.sellerReviewCount) > 0 ? `${sellerReviews.count || product.sellerReviewCount} ${language === 'pl' ? 'opinii' : language === 'uk' ? 'відгуків' : 'reviews'}` : c.noReviews}</small>
-          </div>
+          </div>}
           <div className="listing-fulfillment"><div><small>{c.warranty}</small><b>{detailValues.warranty[product.warranty]?.[language] || detailValues.warranty.none[language]}</b></div><div><small>{product.location}</small><b>{product.delivery === 'pickup' ? tabs[8] : product.delivery === 'shipping' ? tabs[7] : tabs[6]}</b></div></div>
           <SupplySummary product={product} language={language} />
         </aside>
