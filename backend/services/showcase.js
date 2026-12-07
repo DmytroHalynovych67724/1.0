@@ -33,6 +33,17 @@ const polishExamples = {
 
 const watchPhoto = 'https://api.samsungmobilepress.com/file/23AEF74CB3AA66F5072989CD001EF8512B7957B805D6E857169278AD6835EA3B513C4328B1130BE73234A59EEF239FF1C10CDB64C333C168C1A8B37D4D90E9C6F06E695F873A083A3A91DB273023AD9B76F4E1EF0547E691EF581A5AC601FB9AEDD459DB6E46FBE61335DB37C496DF968473DC2014FBE36D8D0D29E3F066A28E60AAE1261F217202A8D2D9154FC25F6C';
 
+const polishListingPhotos = {
+  canon: 'https://s7d1.scene7.com/is/image/canon/R10_Overview_Image2-2x',
+  fuji: 'https://a2-us.storyblok.com/f/1019777/800x800/20bd710ce8/x-s20_front_800x800.png/m/800x600',
+  ipad: 'https://www.apple.com/newsroom/images/2024/05/apple-unveils-stunning-new-ipad-pro-with-m4-chip-and-apple-pencil-pro/article/Apple-iPad-Pro-Ultra-Retina-XDR-display-2-up-240507_inline.jpg.large.jpg',
+  lg: 'https://www.lg.com/content/dam/channel/wcms/pl/images/monitory/27gn800-b_aeu_eepl_pl_c/gallery/DZ-1v.jpg?w=800',
+  deck: 'https://cdn.akamai.steamstatic.com/steamdeck/images/oled/oled_deck_top.png',
+  keys: 'https://resource.logitech.com/w_640,c_limit,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/keyboards/mx-keys-mini/gallery/us/mx-keys-mini-3q-tilted-graphite-us.png',
+  xbox: 'https://cms-assets.xboxservices.com/assets/bf/b0/bfb06f23-4c87-4c58-b4d9-ed25d3a739b9.png?n=389964_Hero-Gallery-0_A1_857x676.png',
+  mac: 'https://www.apple.com/newsroom/images/product/mac/standard/Apple-WWDC22-MacBook-Air-hero-220606_big.jpg.large.jpg',
+};
+
 const polishRehearsal = [
   {
     source: 'demo-iphone-15', id: 'demo-pl-iphone-15-new-blue', condition: 'new',
@@ -79,6 +90,78 @@ const polishRehearsal = [
     description: 'Srebrny zegarek 44 mm Bluetooth. Pasek ma ślady noszenia, a na ramce jest drobna rysa. W zestawie ładowarka magnetyczna.',
     images: [watchPhoto],
   },
+  {
+    source: 'demo-ua-canon-r10', id: 'demo-pl-canon-r10-new', condition: 'new',
+    title: 'Canon EOS R10 + RF-S 18–45 mm', price: 3199, location: 'Warszawa', seller: 'Kadr i Sprzęt',
+    description: 'Zestaw z obiektywem RF-S 18–45 mm, akumulatorem, ładowarką i paskiem. Dobry start do fotografii i nagrywania w domu.',
+    images: [polishListingPhotos.canon],
+  },
+  {
+    source: 'demo-eu-ipad-pro', id: 'demo-pl-ipad-pro-m4-new', condition: 'new',
+    title: 'Apple iPad Pro M4 11″ 256 GB', price: 3699, location: 'Wrocław', seller: 'Mobilna Półka',
+    description: 'iPad Pro 11 cali, wersja Wi-Fi z pamięcią 256 GB. W pudełku przewód USB-C. Możliwa wysyłka krajowa i odbiór we Wrocławiu.',
+    images: [polishListingPhotos.ipad],
+  },
+  {
+    source: 'demo-eu-steam-deck', id: 'demo-pl-steam-deck-new', condition: 'new',
+    title: 'Steam Deck OLED 512 GB', price: 2499, location: 'Katowice', seller: 'Piksel i Półka',
+    description: 'Steam Deck OLED z dyskiem 512 GB, fabrycznym futerałem i zasilaczem. Wersja z matową obudową i ekranem OLED.',
+    images: [polishListingPhotos.deck],
+  },
+  {
+    source: 'demo-eu-fuji-xs20', id: 'demo-pl-fuji-xs20-new', condition: 'new',
+    title: 'Fujifilm X-S20 Body', price: 5199, location: 'Gdańsk', seller: 'Kadr i Sprzęt',
+    description: 'Korpus Fujifilm X-S20 z paskiem i akumulatorem. Komplet fabryczny bez obiektywu. Można dobrać obiektyw z mocowaniem Fujifilm X.',
+    images: [polishListingPhotos.fuji],
+  },
+  {
+    source: 'demo-monitor-lg', id: 'demo-pl-lg-27gn800-new', condition: 'new',
+    title: 'LG UltraGear 27GN800-B 27″ 144 Hz', price: 899, location: 'Łódź', seller: 'Ekran Studio',
+    description: 'Monitor 27 cali z panelem IPS, rozdzielczością 2560 × 1440 i odświeżaniem 144 Hz. Z podstawą i zasilaczem.',
+    images: [polishListingPhotos.lg],
+  },
+  {
+    source: 'demo-eu-mx-keys', id: 'demo-pl-mx-keys-mini-new', condition: 'new',
+    title: 'Logitech MX Keys Mini Graphite US', price: 379, location: 'Poznań', seller: 'Klawisze na Półce',
+    description: 'Grafitowa klawiatura z podświetleniem i układem US. Łączy się przez Bluetooth, przewód USB-C jest w zestawie.',
+    images: [polishListingPhotos.keys],
+  },
+  {
+    source: 'demo-ua-xbox-series-s', id: 'demo-pl-xbox-series-s-used', condition: 'used',
+    title: 'Xbox Series S 512 GB Robot White', price: 699, location: 'Lublin', seller: 'Paweł T.',
+    description: 'Konsola z kontrolerem i przewodami. Drobne ślady na obudowie. Można sprawdzić uruchamianie i sparowanie pada przy odbiorze.',
+    images: [polishListingPhotos.xbox],
+  },
+  {
+    source: 'demo-macbook-air-m2', id: 'demo-pl-macbook-air-m2-used-midnight', condition: 'used',
+    title: 'MacBook Air M2 13″ 8/256 GB Midnight', price: 2199, location: 'Kraków', seller: 'Zofia M.',
+    description: 'Granatowy MacBook Air z zasilaczem i przewodem MagSafe. Drobne ślady przy portach, ekran bez pęknięć. Można sprawdzić przy odbiorze.',
+    images: [polishListingPhotos.mac],
+  },
+  {
+    source: 'demo-eu-steam-deck', id: 'demo-pl-steam-deck-used', condition: 'used',
+    title: 'Steam Deck OLED 512 GB', price: 1899, location: 'Szczecin', seller: 'Iga K.',
+    description: 'Konsola z futerałem i zasilaczem. Obudowa z drobnymi śladami użytkowania. Można sprawdzić przyciski i ekran przy odbiorze.',
+    images: [polishListingPhotos.deck],
+  },
+  {
+    source: 'demo-eu-ipad-pro', id: 'demo-pl-ipad-pro-m4-used', condition: 'used',
+    title: 'Apple iPad Pro M4 11″ 256 GB', price: 2899, location: 'Gdynia', seller: 'Marta N.',
+    description: 'iPad Pro Wi-Fi z etui i przewodem USB-C. Drobne otarcie na ramce. Przy odbiorze można sprawdzić dotyk, ekran i ładowanie.',
+    images: [polishListingPhotos.ipad],
+  },
+  {
+    source: 'demo-ua-canon-r10', id: 'demo-pl-canon-r10-used', condition: 'used',
+    title: 'Canon EOS R10 + RF-S 18–45 mm', price: 2499, location: 'Białystok', seller: 'Adam R.',
+    description: 'Aparat z obiektywem, dekielkami, ładowarką i paskiem. Niewielkie przetarcie przy mocowaniu paska. Możliwa próbna fotografia przy odbiorze.',
+    images: [polishListingPhotos.canon],
+  },
+  {
+    source: 'demo-eu-fuji-xs20', id: 'demo-pl-fuji-xs20-used', condition: 'used',
+    title: 'Fujifilm X-S20 Body', price: 3949, location: 'Rzeszów', seller: 'Julia W.',
+    description: 'Korpus z akumulatorem i paskiem. Na spodzie ślady po stopce statywu. Można sprawdzić ustawianie ostrości z własnym obiektywem.',
+    images: [polishListingPhotos.fuji],
+  },
 ];
 
 function showcaseProducts({ includePolishRehearsal = false } = {}) {
@@ -110,7 +193,10 @@ function showcaseProducts({ includePolishRehearsal = false } = {}) {
       const model = catalog.find(item => item.id === source);
       if (!model) throw new Error('SHOWCASE_MODEL_NOT_FOUND: ' + source);
       rehearsalById.set(listing.id, listing);
-      selected.push({ ...model, ...listing, priceCents: listing.price * 100 });
+      selected.push({
+        ...model, ...listing, region: 'pl', currency: currencyForRegion('pl'),
+        priceCents: Math.round(listing.price * 100),
+      });
     }
   }
   return selected.map(item => {
