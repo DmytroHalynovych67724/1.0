@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { exportDemoProducts } = require('../seed');
 const { currencyForRegion } = require('../utils/regions');
+const { localDemoPurchasesEnabled } = require('../utils/catalog');
 
 const polishExamples = {
   'demo-macbook-air-m2': {
@@ -18,7 +19,7 @@ const polishExamples = {
   },
   'demo-switch-oled': {
     seller: 'Piksel i Półka',
-    description: 'Nintendo Switch OLED w białej wersji. W zestawie są stację dokującą, dwa Joy-Cony i przewód HDMI. Magazyn w Katowicach.',
+    description: 'Nintendo Switch OLED w białej wersji. W zestawie są stacja dokująca, dwa Joy-Cony i przewód HDMI. Magazyn w Katowicach.',
   },
   'demo-monitor-lg': {
     seller: 'Ania P.',
@@ -30,7 +31,57 @@ const polishExamples = {
   },
 };
 
-function showcaseProducts() {
+const watchPhoto = 'https://api.samsungmobilepress.com/file/23AEF74CB3AA66F5072989CD001EF8512B7957B805D6E857169278AD6835EA3B513C4328B1130BE73234A59EEF239FF1C10CDB64C333C168C1A8B37D4D90E9C6F06E695F873A083A3A91DB273023AD9B76F4E1EF0547E691EF581A5AC601FB9AEDD459DB6E46FBE61335DB37C496DF968473DC2014FBE36D8D0D29E3F066A28E60AAE1261F217202A8D2D9154FC25F6C';
+
+const polishRehearsal = [
+  {
+    source: 'demo-iphone-15', id: 'demo-pl-iphone-15-new-blue', condition: 'new',
+    title: 'Apple iPhone 15 128 GB Blue', price: 2299, location: 'Warszawa', seller: 'Punkt Mobilny',
+    description: 'Niebieski iPhone 15 z pamięcią 128 GB, w oryginalnym opakowaniu z przewodem USB-C. Odbiór w Warszawie lub wysyłka krajowa.',
+    images: ['https://www.apple.com/newsroom/images/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/article/Apple-iPhone-15-lineup-design-230912_big.jpg.large.jpg'],
+  },
+  {
+    source: 'demo-sony-headphones', id: 'demo-pl-sony-xm5-new', condition: 'new',
+    title: 'Sony WH-1000XM5 Black', price: 1099, location: 'Gdańsk', seller: 'Strefa Dźwięku',
+    description: 'Czarne słuchawki bezprzewodowe z aktywną redukcją hałasu. W opakowaniu etui, przewód audio oraz przewód do ładowania.',
+    images: ['https://helpguide.sony.net/mdr/wh1000xm5/v1/en/contents/image/Top_image_WH-1000XM5.png'],
+  },
+  {
+    source: 'demo-pl-galaxy-watch', id: 'demo-pl-watch6-new', condition: 'new',
+    title: 'Samsung Galaxy Watch6 44 mm Silver', price: 649, location: 'Kraków', seller: 'Punkt Mobilny',
+    description: 'Srebrny Galaxy Watch6 w wersji 44 mm Bluetooth. W pudełku pasek i ładowarka magnetyczna. Dostępny odbiór lub wysyłka.',
+    images: [watchPhoto],
+  },
+  {
+    source: 'demo-switch-oled', id: 'demo-pl-switch-oled-used', condition: 'used',
+    title: 'Nintendo Switch OLED White', price: 899, location: 'Katowice', seller: 'Piotr L.',
+    description: 'Biały Switch OLED ze stacją dokującą, Joy-Conami i zasilaczem. Drobne ślady na obudowie stacji. Można sprawdzić konsolę przy odbiorze.',
+  },
+  {
+    source: 'demo-logitech-mx', id: 'demo-pl-logitech-mx-used', condition: 'used',
+    title: 'Logitech MX Master 3S', price: 239, location: 'Wrocław', seller: 'Nina S.',
+    description: 'Mysz w kolorze grafitowym z lekkim przetarciem pod kciukiem. Przyciski i rolka działają. W zestawie przewód USB-C.',
+  },
+  {
+    source: 'demo-pl-keychron', id: 'demo-pl-keychron-used', condition: 'used',
+    title: 'Keychron K8 Pro RGB', price: 279, location: 'Poznań', seller: 'Tomek B.',
+    description: 'Klawiatura TKL ze sprawnym podświetleniem i połączeniem Bluetooth. Lekko starte klawisze po lewej stronie. Przewód USB-C w zestawie.',
+  },
+  {
+    source: 'demo-pl-thinkpad', id: 'demo-pl-thinkpad-rehearsal', condition: 'used',
+    title: 'Lenovo ThinkPad X1 Carbon Gen 11', price: 2299, location: 'Łódź', seller: 'Karolina M.',
+    description: 'ThinkPad X1 Carbon 11. generacji z zasilaczem USB-C. Drobne rysy na pokrywie. Przed zakupem można uruchomić sprzęt przy odbiorze.',
+    images: ['https://p1-ofp.static.pub/ShareResource/na/products/thinkpad/560x450/lenovo-thinkpad-x1-carbon-gen-11-2023.png?height=584&width=584'],
+  },
+  {
+    source: 'demo-pl-galaxy-watch', id: 'demo-pl-watch6-used-silver', condition: 'used',
+    title: 'Samsung Galaxy Watch6 44 mm Silver', price: 369, location: 'Gdynia', seller: 'Michał D.',
+    description: 'Srebrny zegarek 44 mm Bluetooth. Pasek ma ślady noszenia, a na ramce jest drobna rysa. W zestawie ładowarka magnetyczna.',
+    images: [watchPhoto],
+  },
+];
+
+function showcaseProducts({ includePolishRehearsal = false } = {}) {
   const catalog = exportDemoProducts();
   const old = new Set(['demo-iphone-15','demo-galaxy-s23','demo-ua-iphone-14','demo-eu-pixel-8']);
   const selected = [];
@@ -53,8 +104,17 @@ function showcaseProducts() {
       }
     }
   }
+  const rehearsalById = new Map();
+  if (includePolishRehearsal) {
+    for (const { source, ...listing } of polishRehearsal) {
+      const model = catalog.find(item => item.id === source);
+      if (!model) throw new Error('SHOWCASE_MODEL_NOT_FOUND: ' + source);
+      rehearsalById.set(listing.id, listing);
+      selected.push({ ...model, ...listing, priceCents: listing.price * 100 });
+    }
+  }
   return selected.map(item => {
-    const example = item.region === 'pl' ? polishExamples[item.id] : undefined;
+    const example = rehearsalById.get(item.id) || (item.region === 'pl' ? polishExamples[item.id] : undefined);
     return {
       ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title, images:item.images.map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
       seller: example?.seller || `NaShary DEMO · ${item.region.toUpperCase()} ${item.condition === 'new' ? 'Store' : 'Seller'}`,
@@ -70,7 +130,7 @@ function showcaseProducts() {
 }
 
 async function populateShowcase(db, { ownerUsername } = {}) {
-  const products=showcaseProducts();
+  const products = showcaseProducts({ includePolishRehearsal: localDemoPurchasesEnabled(db.kind) });
   const credentials=[]; let inserted=0, skipped=0;
   await db.transaction(async()=>{
     const owners=new Map();
