@@ -3622,10 +3622,11 @@ textarea:focus {
   padding: 14px 20px;
   border-radius: 13px;
   background: var(--ink);
-  color: white;
+  color: var(--paper);
   box-shadow: var(--shadow);
   transform: translateX(-50%);
   font-size: 13px;
+  font-weight: 600;
 }
 .assistant {
   position: fixed;

@@ -30,8 +30,12 @@ if (process.env.NODE_ENV !== 'test') {
   app.locals.sendAccountEmail = createResendAccountSender();
 }
 
+const isolatedDemo = ['development', 'test'].includes(process.env.NODE_ENV) &&
+  process.env.LOCAL_DEMO_PURCHASES === 'true' && getDatabaseInfo().provider === 'sqlite';
 app.use(
   helmet({
+    // Let the local showcase use public manufacturer imagery without sending cookies.
+    crossOriginEmbedderPolicy: { policy: isolatedDemo ? 'credentialless' : 'require-corp' },
     contentSecurityPolicy: {
       directives: {
         imgSrc: ["'self'", 'data:', 'https:'],

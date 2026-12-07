@@ -134,7 +134,7 @@ const BASE_DEMO_PRODUCTS = [
     description: 'Nowa konsola z ekranem OLED 7″, 64 GB pamięci i stacją dokującą.',
     price: 1399,
     images: [
-      'https://images.unsplash.com/photo-1578303512597-81e6cc155b3e?auto=format&fit=crop&w=1200&q=85',
+      'https://www.nintendo.com/ph/hardware/switch/compare/img/compare_oled.jpg',
     ],
     category: 'Gaming',
     location: 'Katowice',
@@ -169,7 +169,7 @@ const BASE_DEMO_PRODUCTS = [
     description: 'Nowa bezprzewodowa mysz do pracy, cichy klik, sensor 8000 DPI i USB-C.',
     price: 399,
     images: [
-      'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=1200&q=85',
+      'https://resource.logitech.com/w_640,c_limit,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/mice/mx-master-3s/2025-update/mx-master-3s-bluetooth-edition-left-front-view-graphite-new-8.png',
     ],
     category: 'Akcesoria',
     location: 'Warszawa',
@@ -380,7 +380,7 @@ const EXTRA_PRODUCT_SPECS = [
     8,
     'KeyStore',
     'pl',
-    'photo-1587829741301-dc798b83add3',
+    'https://www.keychron.com/cdn/shop/products/Keychron-K8-Pro-QMK-VIA-Wireless-Mechanical-Keyboard-for-Mac-Windows-PBT-keycaps-B-PCB-screw-in-stabilizer-hot-swappable-Gateron-G-Pro-mechanical-red-switch.jpg?v=1666259691&width=800',
   ],
   [
     'pl-thinkpad',
@@ -484,7 +484,7 @@ const EXTRA_PRODUCT_SPECS = [
     7,
     'Gadget UA',
     'ua',
-    'photo-1527864550417-7fd91fc51a46',
+    'https://resource.logitech.com/w_640,c_limit,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/mice/mx-master-3s/2025-update/mx-master-3s-bluetooth-edition-left-front-view-graphite-new-8.png',
   ],
   [
     'ua-macbook-m1',
@@ -707,7 +707,7 @@ const DEMO_PRODUCTS = [
           ? 'Nowy produkt z gwarancją, bezpieczną wysyłką i możliwością kontaktu ze sprzedawcą.'
           : 'Sprawdzony, w pełni działający sprzęt. Dokładny stan i komplet można potwierdzić na czacie.',
       price,
-      images: [`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1200&q=85`],
+      images: [photo.startsWith('https://') ? photo : `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1200&q=85`],
       category,
       location,
       condition,
