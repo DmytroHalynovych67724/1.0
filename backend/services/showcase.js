@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { exportDemoProducts } = require('../seed');
 const { currencyForRegion } = require('../utils/regions');
 const { localDemoPurchasesEnabled } = require('../utils/catalog');
+const { polishListingUpdates } = require('./polishShowcaseDetails');
 
 const polishExamples = {
   'demo-macbook-air-m2': {
@@ -304,10 +305,12 @@ function showcaseProducts({ includePolishRehearsal = false } = {}) {
   }
   return selected.map(item => {
     const example = rehearsalById.get(item.id) || (item.region === 'pl' ? polishExamples[item.id] : undefined);
+    const update = item.region === 'pl' ? polishListingUpdates[item.id] : undefined;
+    const price = update?.price ?? item.price;
     return {
-      ...item, id:item.id.replace(/^demo-/,'demo-showcase-'), title:item.title, images:item.images.map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
+      ...item, ...update, price, priceCents: Math.round(price * 100), id:item.id.replace(/^demo-/,'demo-showcase-'), images:(update?.images || item.images).map(image=>image.replace('photo-1695048133142-1a20484d2569','photo-1511707171634-5f897ff02aa9')),
       seller: example?.seller || `NaShary DEMO · ${item.region.toUpperCase()} ${item.condition === 'new' ? 'Store' : 'Seller'}`,
-      description: example?.description || 'DEMO · Демонстраційний товар NaShary. Ціна, залишок і стан тестові. Фото ілюстративне. Товар не продається. / Produkt demonstracyjny, nie na sprzedaż. / Demo listing, not for sale.',
+      description: update?.description || example?.description || 'DEMO · Демонстраційний товар NaShary. Ціна, залишок і стан тестові. Фото ілюстративне. Товар не продається. / Produkt demonstracyjny, nie na sprzedaż. / Demo listing, not for sale.',
       stock:item.condition==='new'?3:1, warranty:'none', inspection:{}, deviceDetails:{},
       sellerType:item.condition==='new'?'store':'private', negotiable:false,
       supplyDetails:{ sku:'SHOWCASE-'+item.id.replace(/^demo-/,''), availability:'in_stock',
@@ -318,12 +321,13 @@ function showcaseProducts({ includePolishRehearsal = false } = {}) {
   });
 }
 
-async function populateShowcase(db, { ownerUsername, polandOnly = false } = {}) {
+async function populateShowcase(db, { ownerUsername, polandOnly = false, refreshExisting = false } = {}) {
+  if (refreshExisting && !polandOnly) throw new Error('POLISH_SHOWCASE_REQUIRED');
   if (polandOnly && !ownerUsername) throw new Error('EXISTING_OWNER_REQUIRED');
   const products = showcaseProducts({ includePolishRehearsal: polandOnly || localDemoPurchasesEnabled(db.kind) })
     .filter((product) => !polandOnly || product.region === 'pl');
   const markets = new Set(products.map((product) => product.region));
-  const credentials=[]; let inserted=0, skipped=0;
+  const credentials=[]; let inserted=0, skipped=0, updated=0;
   await db.transaction(async()=>{
     const owners=new Map();
     const owner=ownerUsername ? await db.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='admin' AND accountStatus='active'").get(ownerUsername) : null;
@@ -341,6 +345,9 @@ async function populateShowcase(db, { ownerUsername, polandOnly = false } = {}) 
       }
       owners.set(`${region}:${type}`,id);
     }
+    const refresh = refreshExisting ? db.prepare(`UPDATE products
+      SET title=@title, description=@description, price=@price, priceCents=@priceCents, images=@images, specs=@specs
+      WHERE id=@id AND region='pl' AND condition=@condition`) : null;
     for (const product of products) {
       const existing = await db.prepare('SELECT region, condition, status, moderationStatus FROM products WHERE id=?').get(product.id);
       if (existing) {
@@ -348,9 +355,18 @@ async function populateShowcase(db, { ownerUsername, polandOnly = false } = {}) 
             existing.status !== 'active' || existing.moderationStatus === 'hidden')) {
           throw new Error('SHOWCASE_LISTING_CONFLICT: ' + product.id);
         }
-        skipped++;
+        if (refresh) {
+          const result = await refresh.run({
+            id: product.id, condition: product.condition, title: product.title, description: product.description,
+            price: product.price, priceCents: product.priceCents,
+            images: JSON.stringify(product.images), specs: JSON.stringify(product.specs || {}),
+          });
+          if (result.changes !== 1) throw new Error('SHOWCASE_REFRESH_CONFLICT: ' + product.id);
+          updated++;
+        } else skipped++;
         continue;
       }
+      if (refresh) throw new Error('SHOWCASE_LISTING_NOT_FOUND: ' + product.id);
       const sellerId=owners.get(`${product.region}:${product.sellerType}`);
       const result=await db.prepare(`INSERT OR IGNORE INTO products (id,title,description,price,priceCents,images,specs,category,location,condition,brand,model,stock,seller,sellerType,delivery,warranty,negotiable,status,urgent,inspection,deviceDetails,supplyDetails,region,currency,createdBy,createdAt) VALUES (@id,@title,@description,@price,@priceCents,@images,@specs,@category,@location,@condition,@brand,@model,@stock,@seller,@sellerType,@delivery,'none',0,'active',0,'{}','{}',@supplyDetails,@region,@currency,@sellerId,@createdAt)`).run({
         id:product.id,title:product.title,description:product.description,price:product.price,priceCents:Math.round(product.price*100),
@@ -361,6 +377,6 @@ async function populateShowcase(db, { ownerUsername, polandOnly = false } = {}) 
       inserted+=result.changes;
     }
   }).immediate();
-  return {inserted,skipped,credentials};
+  return {inserted,skipped,credentials,...(refreshExisting ? { updated } : {})};
 }
 module.exports={showcaseProducts,populateShowcase};
