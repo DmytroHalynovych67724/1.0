@@ -318,14 +318,17 @@ function showcaseProducts({ includePolishRehearsal = false } = {}) {
   });
 }
 
-async function populateShowcase(db, { ownerUsername } = {}) {
-  const products = showcaseProducts({ includePolishRehearsal: localDemoPurchasesEnabled(db.kind) });
+async function populateShowcase(db, { ownerUsername, polandOnly = false } = {}) {
+  if (polandOnly && !ownerUsername) throw new Error('EXISTING_OWNER_REQUIRED');
+  const products = showcaseProducts({ includePolishRehearsal: polandOnly || localDemoPurchasesEnabled(db.kind) })
+    .filter((product) => !polandOnly || product.region === 'pl');
+  const markets = new Set(products.map((product) => product.region));
   const credentials=[]; let inserted=0, skipped=0;
   await db.transaction(async()=>{
     const owners=new Map();
     const owner=ownerUsername ? await db.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='admin' AND accountStatus='active'").get(ownerUsername) : null;
     if(ownerUsername && !owner) throw new Error('SHOWCASE_OWNER_NOT_FOUND');
-    for (const region of ['pl','ua','eu']) for (const type of ['store','private']) {
+    for (const region of markets) for (const type of ['store','private']) {
       const id=`demo-showcase-user-${region}-${type}`, username=`demo.${region}.${type}`;
       if(owner) { owners.set(`${region}:${type}`,owner.id); continue; }
       const existing=await db.prepare('SELECT id,username,role FROM users WHERE id=? OR username=? COLLATE NOCASE').all(id,username);
@@ -339,7 +342,15 @@ async function populateShowcase(db, { ownerUsername } = {}) {
       owners.set(`${region}:${type}`,id);
     }
     for (const product of products) {
-      if (await db.prepare('SELECT id FROM products WHERE id=?').get(product.id)) { skipped++; continue; }
+      const existing = await db.prepare('SELECT region, condition, status, moderationStatus FROM products WHERE id=?').get(product.id);
+      if (existing) {
+        if (polandOnly && (existing.region !== product.region || existing.condition !== product.condition ||
+            existing.status !== 'active' || existing.moderationStatus === 'hidden')) {
+          throw new Error('SHOWCASE_LISTING_CONFLICT: ' + product.id);
+        }
+        skipped++;
+        continue;
+      }
       const sellerId=owners.get(`${product.region}:${product.sellerType}`);
       const result=await db.prepare(`INSERT OR IGNORE INTO products (id,title,description,price,priceCents,images,specs,category,location,condition,brand,model,stock,seller,sellerType,delivery,warranty,negotiable,status,urgent,inspection,deviceDetails,supplyDetails,region,currency,createdBy,createdAt) VALUES (@id,@title,@description,@price,@priceCents,@images,@specs,@category,@location,@condition,@brand,@model,@stock,@seller,@sellerType,@delivery,'none',0,'active',0,'{}','{}',@supplyDetails,@region,@currency,@sellerId,@createdAt)`).run({
         id:product.id,title:product.title,description:product.description,price:product.price,priceCents:Math.round(product.price*100),

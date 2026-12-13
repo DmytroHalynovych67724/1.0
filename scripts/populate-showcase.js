@@ -7,9 +7,10 @@ const {showcaseProducts,populateShowcase}=require('../backend/services/showcase'
 
 async function main() {
   const args=process.argv.slice(2);
+  const polandOnly = args.includes('--poland');
   if (!args.includes('--apply')) {
-    const products=showcaseProducts();
-    console.log(JSON.stringify({mode:'preview',products:products.length,accounts:0,categories:[...new Set(products.map(item=>item.category))],regions:['pl','ua','eu']})); return;
+    const products=showcaseProducts({ includePolishRehearsal: polandOnly }).filter(product => !polandOnly || product.region === 'pl');
+    console.log(JSON.stringify({mode:'preview',products:products.length,accounts:0,categories:[...new Set(products.map(item=>item.category))],regions:[...new Set(products.map(item=>item.region))]})); return;
   }
   const ownerIndex=args.indexOf('--owner');
   if(ownerIndex<0 || !args[ownerIndex+1]) throw new Error('EXISTING_OWNER_REQUIRED');
@@ -23,7 +24,7 @@ async function main() {
   let db;
   try {
     db=remote?createRemoteDatabase(remote):createLocalDatabase(getConfiguredFile(),{fileMustExist:true});
-    const result=await populateShowcase(db,{ownerUsername:args[ownerIndex+1]});
+    const result=await populateShowcase(db,{ownerUsername:args[ownerIndex+1],polandOnly});
     await file.writeFile(JSON.stringify({createdAt:new Date().toISOString(),accounts:result.credentials},null,2));
     console.log(JSON.stringify({inserted:result.inserted,skipped:result.skipped,createdAccounts:result.credentials.length,credentialsFile:output}));
   } finally {await file.close();if(db)await db.close();}
