@@ -54,7 +54,7 @@ function Icon({ name }) {
 }
 
 export default function Header() {
-  const { t, language, setLanguage, region, setRegion, regions, theme, setTheme, user, cart, favorites, comparison } =
+  const { t, language, setLanguage, theme, setTheme, user, cart, favorites, comparison } =
     useStore();
   const [localeOpen, setLocaleOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,11 +77,6 @@ export default function Header() {
     ['/trade-in', 'Trade-In'],
     ['/guides', language === 'pl' ? 'Poradnik' : language === 'uk' ? 'Порадник' : 'Guides'],
   ];
-  const localeLabels = {
-    pl: ['Język', 'Region'],
-    uk: ['Мова', 'Регіон'],
-    en: ['Language', 'Region'],
-  }[language];
   return (
     <header className="app-header">
       <div className="shell app-header__main">
@@ -116,7 +111,7 @@ export default function Header() {
             <button
               className="icon-button"
               type="button"
-              aria-label={t('languageAndRegion')}
+              aria-label={t('language')}
               aria-expanded={localeOpen}
               onClick={() => {
                 setMenuOpen(false);
@@ -124,32 +119,23 @@ export default function Header() {
               }}
             >
               <Icon name="globe" />
-              <span className="locale-current">{language.toUpperCase()} · {region.toUpperCase()}</span>
+              <span className="locale-current">{language.toUpperCase()}</span>
             </button>
             {localeOpen && (
               <div className="locale-panel">
-                <span>{localeLabels[0]}</span>
+                <span>{t('language')}</span>
                 {Object.entries(languages).map(([code, item]) => (
                   <button
                     className={language === code ? 'is-active' : ''}
                     type="button"
                     key={code}
-                    onClick={() => setLanguage(code)}
+                    aria-pressed={language === code}
+                    onClick={() => { setLanguage(code); setLocaleOpen(false); }}
                   >
                     {item.label}
                   </button>
                 ))}
-                <span>{localeLabels[1]}</span>
-                {Object.entries(regions).map(([code, item]) => (
-                  <button
-                    className={region === code ? 'is-active' : ''}
-                    type="button"
-                    key={code}
-                    onClick={() => setRegion(code)}
-                  >
-                    {item.label[language]} · {item.currency}
-                  </button>
-                ))}
+
               </div>
             )}
           </div>

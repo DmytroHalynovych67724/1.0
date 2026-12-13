@@ -1,6 +1,7 @@
 import { normalizeComparison, comparisonAction } from './comparisonPolicy.mjs';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
+import { marketRegion, isMarketListing } from './market.mjs';
 import { languages, translate } from './i18n';
 import { ownsListing, canBuyListing, ownerCopy } from './listingPolicy.mjs';
 import { safeStorage, readJson as read, compactCart, compactProduct, compactProfile, clearStoredSession } from './browserStorage.mjs';
@@ -10,8 +11,6 @@ safeStorage.repair();
 const StoreContext = createContext(null);
 const regions = {
   pl: { label: { pl: 'Polska', uk: 'Польща', en: 'Poland' }, currency: 'PLN' },
-  ua: { label: { pl: 'Ukraina', uk: 'Україна', en: 'Ukraine' }, currency: 'UAH' },
-  eu: { label: { pl: 'Europa', uk: 'Європа', en: 'Europe' }, currency: 'EUR' },
 };
 
 function readFavorites() {
@@ -20,14 +19,14 @@ function readFavorites() {
 }
 function readComparison() {
   const items = read('nashary-react-comparison', []);
-  return normalizeComparison(items).map(compactProduct);
+  return normalizeComparison(items).filter(isMarketListing).map(compactProduct);
 }
 
 export function StoreProvider({ children }) {
   const [language, setLanguageState] = useState(
     () => (languages[safeStorage.getItem('nashary-language')] ? safeStorage.getItem('nashary-language') : 'pl')
   );
-  const [region, setRegionState] = useState(() => (regions[safeStorage.getItem('nashary-region')] ? safeStorage.getItem('nashary-region') : 'pl'));
+
   const [theme, setThemeState] = useState(
     () =>
       safeStorage.getItem('nashary-theme') ||
@@ -35,7 +34,7 @@ export function StoreProvider({ children }) {
   );
   const [user, setUser] = useState(() => safeStorage.getItem('nashary-token') ? read('nashary-user', null) : null);
   const [restoringSession, setRestoringSession] = useState(() => !user && Boolean(safeStorage.getItem('nashary-token')));
-  const [cart, setCart] = useState(() => compactCart(read('nashary-react-cart', [])));
+  const [cart, setCart] = useState(() => compactCart(read('nashary-react-cart', [])).filter((item) => isMarketListing(item.product)));
   const [favorites, setFavorites] = useState(() => readFavorites());
   const [comparison, setComparison] = useState(() => readComparison());
   const [notice, setNotice] = useState('');
@@ -46,8 +45,9 @@ export function StoreProvider({ children }) {
       .then((products) => {
         if (!active) return;
         const fresh = new Map(products.filter(Boolean).map((product) => [product.id, product]));
-        setCart((items) => items.map((item) => fresh.has(item.id) ? { ...item, product: fresh.get(item.id) } : item));
-        setComparison((items) => normalizeComparison(items.map((item) => fresh.get(item.id) || item)));
+        setCart((items) => items.map((item) => fresh.has(item.id) ? { ...item, product: fresh.get(item.id) } : item)
+          .filter((item) => isMarketListing(item.product)));
+        setComparison((items) => normalizeComparison(items.map((item) => fresh.get(item.id) || item).filter(isMarketListing)));
       });
     return () => { active = false; };
   }, [initialProductIds]);
@@ -102,11 +102,6 @@ export function StoreProvider({ children }) {
     safeStorage.setItem('nashary-language', value);
     setLanguageState(value);
   };
-  const setRegion = (value) => {
-    safeStorage.setItem('nashary-region', value);
-    setRegionState(value);
-    setCart([]);
-  };
   const signIn = (token, profile) => {
     safeStorage.setItem('nashary-token', token);
     safeStorage.setItem('nashary-user', JSON.stringify(compactProfile(profile)));
@@ -130,7 +125,7 @@ export function StoreProvider({ children }) {
         flash((ownerCopy[language] || ownerCopy.pl).text);
         return;
       }
-      if (!canBuyListing(user, product)) {
+      if (!isMarketListing(product) || !canBuyListing(user, product)) {
         flash(language === 'uk' ? 'Цей товар недоступний для покупки.' : language === 'pl' ? 'Ten produkt nie jest dostępny do zakupu.' : 'This product cannot be purchased.');
         return;
       }
@@ -174,22 +169,21 @@ export function StoreProvider({ children }) {
   const clearComparison = useCallback(() => setComparison([]), []);
   const t = useCallback((key) => translate(language, key), [language]);
   const formatPrice = useCallback(
-    (value, currency = regions[region].currency) =>
+    (value, currency = regions[marketRegion].currency) =>
       new Intl.NumberFormat(languages[language].locale, {
         style: 'currency',
         currency,
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }).format(Number(value) || 0),
-    [language, region]
+    [language]
   );
 
   const value = useMemo(
     () => ({
       language,
       setLanguage,
-      region,
-      setRegion,
+      region: marketRegion,
       regions,
       theme,
       setTheme,
@@ -215,7 +209,6 @@ export function StoreProvider({ children }) {
     }),
     [
       language,
-      region,
       theme,
       user,
       restoringSession,
