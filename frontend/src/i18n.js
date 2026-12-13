@@ -7,7 +7,7 @@ export const languages = {
 const copy = {
   pl: {
     menu: 'Menu',
-    languageAndRegion: 'Język i region',
+    language: 'Język',
     lightMode: 'Włącz jasny motyw',
     darkMode: 'Włącz ciemny motyw',
     home: 'Start',
@@ -72,7 +72,7 @@ const copy = {
   },
   uk: {
     menu: 'Меню',
-    languageAndRegion: 'Мова та регіон',
+    language: 'Мова',
     lightMode: 'Увімкнути світлу тему',
     darkMode: 'Увімкнути темну тему',
     home: 'Вступ',
@@ -137,7 +137,7 @@ const copy = {
   },
   en: {
     menu: 'Menu',
-    languageAndRegion: 'Language and region',
+    language: 'Language',
     lightMode: 'Switch to light theme',
     darkMode: 'Switch to dark theme',
     home: 'Intro',

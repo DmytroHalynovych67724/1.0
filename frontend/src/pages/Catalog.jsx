@@ -40,7 +40,6 @@ const categorySpecs = {
 const copy = {
   pl: {
     reset: 'Wyczyść',
-    only: 'Pokazujemy wyłącznie oferty z rynku',
     brand: 'Marka',
     price: 'Przedział cenowy',
     grade: 'Klasa stanu',
@@ -67,7 +66,6 @@ const copy = {
   },
   uk: {
     reset: 'Очистити',
-    only: 'Показуємо лише пропозиції з ринку',
     brand: 'Бренд',
     price: 'Діапазон цін',
     grade: 'Клас стану',
@@ -94,7 +92,6 @@ const copy = {
   },
   en: {
     reset: 'Clear',
-    only: 'Showing offers only from the',
     brand: 'Brand',
     price: 'Price range',
     grade: 'Condition grade',
@@ -201,37 +198,21 @@ function FilterValues({ values, counts, selected, onSelect, more, less }) {
 
 export default function Catalog({ favoritesOnly = false, section = 'new' }) {
   const [params, setParams] = useSearchParams();
-  const { region, regions, setRegion, cart, language } = useStore();
-  const requestedRegion = params.get('region');
-  const restoreRegion = Boolean(requestedRegion && Object.hasOwn(regions, requestedRegion));
-  const reviewRegionChange = restoreRegion && requestedRegion !== region && cart.length > 0;
+  const hasLegacyRegion = params.has('region');
   useEffect(() => {
-    if (!restoreRegion || reviewRegionChange) return;
-    if (requestedRegion !== region) setRegion(requestedRegion);
+    if (!hasLegacyRegion) return;
     const next = new URLSearchParams(params);
     next.delete('region');
     setParams(next, { replace: true });
-  }, [params, region, requestedRegion, restoreRegion, reviewRegionChange, setParams, setRegion]);
-  if (reviewRegionChange) {
-    const [notice, open, back] = {
-      pl: ['To wyszukiwanie dotyczy innego rynku. Zmiana rynku opróżni koszyk.', 'Zmień rynek i otwórz wyszukiwanie', 'Wróć do zapisanych'],
-      uk: ['Цей пошук збережено для іншого регіону. Зміна регіону очистить кошик.', 'Змінити регіон і відкрити пошук', 'До збережених пошуків'],
-      en: ['This search belongs to another market. Changing markets will empty your cart.', 'Change market and open search', 'Back to saved searches'],
-    }[language];
-    return <section className="shell catalog-empty">
-      <p>{notice} {regions[requestedRegion].label[language]}</p>
-      <button className="primary-button" type="button" onClick={() => setRegion(requestedRegion)}>{open}</button>
-      <Link className="quiet-button" to="/account?tab=saved">{back}</Link>
-    </section>;
-  }
-  if (restoreRegion) return null;
+  }, [hasLegacyRegion, params, setParams]);
+  if (hasLegacyRegion) return null;
   const redirect = !favoritesOnly && section === 'new' && legacySectionRedirect(params.toString());
   if (redirect) return <Navigate to={redirect} replace />;
   return <CatalogContent key={`${section}-${favoritesOnly}`} favoritesOnly={favoritesOnly} section={favoritesOnly ? null : section} />;
 }
 
 function CatalogContent({ favoritesOnly, section }) {
-  const { t, region, regions, language, comparison, favorites, user, flash } = useStore();
+  const { t, region, language, comparison, favorites, user, flash } = useStore();
   const navigate = useNavigate();
   const c = copy[language] || copy.pl;
   const sc = sectionCopy[language] || sectionCopy.pl;
@@ -507,10 +488,6 @@ function CatalogContent({ favoritesOnly, section }) {
         <h1>{title}</h1>
         {!favoritesOnly && <p className="catalog-section-lead">{section === 'all' ? sc.searchLead : section === 'used' ? sc.usedLead : sc.newLead}</p>}
         <p className="catalog-result-count" role="status">{loading ? '…' : listingCount(resultCount, language)}</p>
-        <div className="region-chip">
-          <span>{region.toUpperCase()}</span>
-          {c.only} {regions[region].label[language]}
-        </div>
       </div>
 
       {!favoritesOnly && (

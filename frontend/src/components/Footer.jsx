@@ -13,7 +13,7 @@ export default function Footer() {
   const c = copy[language] || copy.pl;
   return <footer className="app-footer">
     <div className="footer-main"><div className="shell footer-grid">
-      <div className="footer-brand"><Logo /><p>{c.about}</p><span>PL · UA · EU</span></div>
+      <div className="footer-brand"><Logo /><p>{c.about}</p></div>
       <div><b>{c.market}</b><Link to="/catalog">{c.newItems}</Link><Link to="/marketplace">{c.usedItems}</Link><Link to="/sell">{c.sell}</Link><Link to="/games">{c.games}</Link></div>
       <div><b>{c.help}</b><Link to="/guides#used">{c.safe}</Link><Link to="/guides#import">{c.versions}</Link><Link to="/guides#delivery">{c.delivery}</Link><Link to="/guides#trust">{c.rules}</Link></div>
       <div><b>{c.account}</b><Link to="/account">{t('profile')}</Link><Link to="/account?tab=messages">{t('messages')}</Link><Link to="/favorites">{c.saved}</Link><Link to="/cart">{t('cart')}</Link></div>

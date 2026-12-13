@@ -5,6 +5,7 @@ import { specLabels as specWords } from '../specLabels.mjs';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { isMarketListing } from '../market.mjs';
 import { useStore } from '../store';
 import ProductCard from '../components/ProductCard';
 import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
@@ -109,7 +110,7 @@ function ProductDetails({ id }) {
   useEffect(() => {
     let cancelled = false;
     api(`/products/${encodeURIComponent(id)}`)
-      .then((value) => { if (!cancelled) setProduct(value); })
+      .then((value) => { if (!cancelled) setProduct(isMarketListing(value) ? value : null); })
       .catch(() => { if (!cancelled) setProduct(null); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -128,7 +129,7 @@ function ProductDetails({ id }) {
         ? api(`/trust/products/${product.id}/review-eligibility`).catch(() => null)
         : Promise.resolve(null),
       Promise.all(stored.filter((item) => item.id !== product.id).slice(0, 4).map((item) => api(`/products/${encodeURIComponent(item.id)}`).catch(() => null))),
-    ]).then(([items, reviewData, eligibility, recentItems]) => { if (!active) return; setRelated(items); setSellerReviews(reviewData); setReviewEligibility(eligibility); setRecent(recentItems.filter(Boolean)); });
+    ]).then(([items, reviewData, eligibility, recentItems]) => { if (!active) return; setRelated(items.filter(isMarketListing)); setSellerReviews(reviewData); setReviewEligibility(eligibility); setRecent(recentItems.filter(isMarketListing)); });
     safeStorage.setItem('nashary-recent', JSON.stringify([compactProduct(product), ...stored.filter((item) => item.id !== product.id)].slice(0, 8)));
     document.title = `${product.title} — NaShary`;
     const script = document.createElement('script'); script.type = 'application/ld+json'; script.dataset.nashary = 'product';
