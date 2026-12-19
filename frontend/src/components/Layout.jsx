@@ -59,8 +59,8 @@ export default function Layout() {
       <main className="route-stage" id="main-content" tabIndex={-1} ref={mainRef} key={location.pathname}>
         <Outlet />
       </main>
-      {authOnly ? null : <Footer />}
       {authOnly ? null : <Assistant />}
+      {authOnly ? null : <Footer />}
       {notice && (
         <div className="toast">
           <span role="status">{notice}</span>

@@ -8,7 +8,7 @@ import { api } from '../api';
 import { isMarketListing } from '../market.mjs';
 import { useStore } from '../store';
 import ProductCard from '../components/ProductCard';
-import { ownsListing, canBuyListing, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, cartLabel, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
 import '../productDetails.css';
 import { sectionCopy, sectionPath } from '../catalogSections.mjs';
 import { categoryLabel } from '../catalogTaxonomy';
@@ -270,7 +270,7 @@ function ProductDetails({ id }) {
             type="button"
             onClick={() => addToCart(product)}
           >
-            {product.isDemo && !product.demoPurchase && !simulated ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : t('add')}
+            {product.isDemo && !product.demoPurchase && !simulated ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : cartLabel(product, language, t('add'))}
           </button>
           {!simulated && <button className="watch-price-button" type="button" onClick={watchPrice}>♡ {c.watch}</button>}
           {!simulated && <button
@@ -328,7 +328,10 @@ function ProductDetails({ id }) {
         {product.description?.trim() && <section className="product-description-card">
           <span className="section-label">{t('description')}</span>
           <h2>{t('description')}</h2>
-          <p>{product.description}</p>
+          {product.isDemo && language !== 'pl' && (
+            <small>{language === 'uk' ? 'Мова опису — польська' : 'Description in Polish'}</small>
+          )}
+          <p lang={product.isDemo ? 'pl' : undefined}>{product.description}</p>
         </section>}
         <section id="listing-specs">
           <h2>{c.details}</h2>

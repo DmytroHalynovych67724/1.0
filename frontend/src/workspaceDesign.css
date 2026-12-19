@@ -404,3 +404,30 @@
   .cart-page-react :is(.cart-summary, .checkout-step) { min-width: 0; padding: 14px; }
   .demo-order-actions button { width: 100%; }
 }
+
+.product-card-buy .primary-button, .quick-view-actions .primary-button, .listing-buyer-actions .primary-button {
+  white-space: normal;
+  height: auto;
+  line-height: 1.3;
+  padding-block: 10px;
+}
+@media (max-width: 800px) {
+  .app-frame:has(.filter-card.is-open) .assistant { display: none; }
+  .route-stage:has(.storefront) + .assistant:not(.is-open) {
+    position: static;
+    margin: 0 auto 24px;
+  }
+  .route-stage:has(.storefront) + .assistant:not(.is-open) .assistant-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+    padding-inline: 16px;
+  }
+  .route-stage:has(.storefront) + .assistant:not(.is-open) .assistant-toggle::after {
+    content: attr(aria-label);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}

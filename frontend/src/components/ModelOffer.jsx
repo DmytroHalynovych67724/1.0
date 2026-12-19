@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { imageUrl } from '../api';
 import { useStore } from '../store';
-import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, cartLabel, ownerCopy } from '../listingPolicy.mjs';
 import { batteryState, conditionCopy, defectsState } from '../deviceCondition.mjs';
 import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 const delivery = { shipping: { uk: 'Доставка', pl: 'Wysyłka', en: 'Shipping' }, pickup: { uk: 'Самовивіз', pl: 'Odbiór osobisty', en: 'Collection' }, both: { uk: 'Доставка або самовивіз', pl: 'Wysyłka lub odbiór', en: 'Shipping or collection' } };
@@ -25,7 +25,7 @@ export default function ModelOffer({ offer, words: c }) {
       <small>{dc.source}</small><dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
     <div className="offer-seller"><small>{c.seller}</small><b>{offer.seller}</b>{offer.sellerVerified && <span title={dc.profileHint}>✓ {dc.profile}</span>}<strong>{formatPrice(offer.price, offer.currency)}</strong>
-      {ownsListing(user, offer) ? <Link className="primary-button" to={`/account?tab=listings&edit=${offer.id}`}>{(ownerCopy[language] || ownerCopy.pl).edit}</Link> : <button className="primary-button" disabled={!canBuyListing(user, offer)} type="button" onClick={() => addToCart(offer)}>{c.add}</button>}
+      {ownsListing(user, offer) ? <Link className="primary-button" to={`/account?tab=listings&edit=${offer.id}`}>{(ownerCopy[language] || ownerCopy.pl).edit}</Link> : <button className="primary-button" disabled={!canBuyListing(user, offer)} type="button" onClick={() => addToCart(offer)}>{cartLabel(offer, language, c.add)}</button>}
       <Link to={`/product/${offer.id}`}>{c.details}</Link>
     </div>
   </article>;

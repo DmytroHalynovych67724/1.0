@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
 import { accountCopy } from '../accountCopy';
-import { ownsListing, canBuyListing, canSimulatePurchase, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, cartLabel, canSimulatePurchase, ownerCopy } from '../listingPolicy.mjs';
 import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 
 const copy = {
@@ -142,7 +142,7 @@ export default function ProductCard({ product, view = 'grid', conditionContext, 
             disabled={!canBuyListing(user, product)}
             onClick={() => addToCart(product)}
           >
-            {available !== 'in_stock' ? supply[available] : sold ? t('out') : t('add')}
+            {available !== 'in_stock' ? supply[available] : sold ? t('out') : cartLabel(product, language, t('add'))}
           </button>}
         </div>
       </div>

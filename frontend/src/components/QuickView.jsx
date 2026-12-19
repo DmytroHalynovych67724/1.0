@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
-import { ownsListing, canBuyListing, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, cartLabel, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
 import SupplySummary from './SupplySummary';
 import { categoryLabel } from '../catalogTaxonomy';
 
@@ -87,7 +87,7 @@ export default function QuickView({ product: preview, onClose }) {
             <strong>{formatPrice(product.price, product.currency)}</strong>
             <SupplySummary product={product} language={language} />
             <dl><div><dt>{c.condition}</dt><dd>{t(product.condition === 'new' ? 'new' : 'used')}</dd></div><div><dt>{c.delivery}</dt><dd>{c[product.delivery] || product.delivery}</dd></div>{product.negotiable && <div><dt>{c.trade}</dt><dd>✓</dd></div>}{Object.entries(product.specs || {}).slice(0, 4).map(([key, value]) => <div key={key}><dt>{specLabels[key]?.[language] || key}</dt><dd>{value}</dd></div>)}</dl>
-            {own ? <div className="listing-owner-panel"><b>{oc.own}</b><p>{oc.text}</p><Link className="primary-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.edit}</Link></div> : <><div className="quick-view-actions"><button className="primary-button" disabled={!canBuyListing(user, product)} type="button" onClick={() => addToCart(product)}>{t('add')}</button>{!canSimulatePurchase(product) && <button className="quiet-button" type="button" onClick={chat}>{c.chat}</button>}</div>{!canSimulatePurchase(product) && <button className="text-button" type="button" onClick={watch}>♡ {c.alert}</button>}</>}
+            {own ? <div className="listing-owner-panel"><b>{oc.own}</b><p>{oc.text}</p><Link className="primary-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.edit}</Link></div> : <><div className="quick-view-actions"><button className="primary-button" disabled={!canBuyListing(user, product)} type="button" onClick={() => addToCart(product)}>{cartLabel(product, language, t('add'))}</button>{!canSimulatePurchase(product) && <button className="quiet-button" type="button" onClick={chat}>{c.chat}</button>}</div>{!canSimulatePurchase(product) && <button className="text-button" type="button" onClick={watch}>♡ {c.alert}</button>}</>}
             <Link to={`/product/${product.id}`}>{c.details}</Link>
           </div>
         </div>

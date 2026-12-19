@@ -8,6 +8,18 @@ export function canSimulatePurchase(product) {
   return product?.isDemo === true && !product.demoPurchase && typeof product.id === 'string' && product.id.startsWith('demo-');
 }
 
+const testCartLabels = {
+  pl: 'Dodaj do koszyka testowego',
+  uk: 'Додати до тестового кошика',
+  en: 'Add to test cart',
+};
+
+export function cartLabel(product, language, fallback) {
+  return canSimulatePurchase(product) || product?.demoPurchase
+    ? testCartLabels[language] || testCartLabels.pl
+    : fallback;
+}
+
 export const testListingNote = {
   uk: 'Демо-товар · доступне тестове оформлення.',
   pl: 'Produkt demo · dostępne zamówienie testowe.',
