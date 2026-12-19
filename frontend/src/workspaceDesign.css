@@ -472,3 +472,6 @@
 .product-card-react__media > a img[src*="images.samsung.com/"][src*="ph-galaxy-s23-s911-"] {
   scale: 1.24;
 }
+
+.quick-view-modal .quick-view-info dl .preview-description { grid-template-columns: 1fr; gap: 4px; }
+.quick-view-modal .preview-description dd { text-align: left; font-weight: 500; line-height: 1.4; }

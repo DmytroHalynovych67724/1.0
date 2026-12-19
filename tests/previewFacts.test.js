@@ -18,3 +18,12 @@ test('missing information is not a claim of no defects and SKU is excluded', asy
     assert.deepEqual(previewFacts({ condition: 'new', specs, deviceDetails: { batteryHealth: 100 } }, language), rows);
   }
 });
+
+test('used listings with sparse fields show the original description without inferring condition', async () => {
+  const { previewFacts } = await import('../frontend/src/previewFacts.mjs');
+  const description = 'Drobny ślad przy dolnym rogu. W zestawie pudełko i przewód USB-C.';
+  const deviceDetails = { batteryHealthStatus: 'unknown', defectsStatus: 'unknown' };
+  const rows = previewFacts({ condition: 'used', description, deviceDetails }, 'uk');
+  assert.deepEqual(rows, [['Опис продавця', description, 'description']]);
+  assert.equal(previewFacts({ condition: 'used', description: 'a'.repeat(500) }, 'en')[0][1].length, 153);
+});

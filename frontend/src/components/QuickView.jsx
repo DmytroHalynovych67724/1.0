@@ -91,8 +91,11 @@ export default function QuickView({ product: preview, onClose }) {
               <strong>{formatPrice(product.price, product.currency)}</strong>
               <span>{t(product.condition === 'new' ? 'new' : 'used')}</span>
             </div>
-            {!!facts.length && <dl>{facts.map(([label, value]) => (
-              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            {!!facts.length && <dl>{facts.map(([label, value, type]) => (
+              <div key={label} className={type === 'description' ? 'preview-description' : undefined}>
+                <dt>{label}</dt>
+                <dd lang={type === 'description' && product.isDemo ? 'pl' : undefined}>{value}</dd>
+              </div>
             ))}</dl>}
             {!own && !buyable && <small role="status">{reason}</small>}
             <div className="quick-view-actions">

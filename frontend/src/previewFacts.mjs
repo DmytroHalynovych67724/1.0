@@ -19,6 +19,11 @@ export function previewFacts(product, language) {
     if (details.body?.trim()) rows.push([c.body, details.body]);
     else if (details.display?.trim()) rows.push([c.display, details.display]);
   }
+  if (product.condition === 'used' && rows.length < 3 && product.description?.trim()) {
+    const text = product.description.trim().replace(/\s+/g, ' ');
+    const labels = { uk: 'Опис продавця', pl: 'Opis sprzedawcy', en: 'Seller description' };
+    rows.push([labels[language] || labels.pl, text.length > 155 ? text.slice(0, 152).trimEnd() + '…' : text, 'description']);
+  }
   const specs = product.specs || {};
   const priority = ['screen', 'storage', 'processor', 'ram', 'gpu', 'battery', 'connectivity'];
   for (const key of new Set([...priority, ...Object.keys(specs)])) {
