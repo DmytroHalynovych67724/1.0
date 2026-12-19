@@ -10,7 +10,7 @@ import ProductCard from '../components/ProductCard';
 import QuickView from '../components/QuickView';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
-import { facetQuery, sectionCopy, sectionPath, sectionQuery, legacySectionRedirect } from '../catalogSections.mjs';
+import { facetQuery, sectionCopy, sectionLink, sectionPath, sectionQuery, legacySectionRedirect } from '../catalogSections.mjs';
 
 const categories = [
   ['', { pl: 'Wszystkie', uk: 'Усі', en: 'All' }],
@@ -493,15 +493,15 @@ function CatalogContent({ favoritesOnly, section }) {
       {!favoritesOnly && (
         <nav className="shell catalog-section-switch" aria-label={t('catalog')}>
           {[
-            ['all', '/search', c.allOffers],
-            ['new', '/catalog', sc.new],
-            ['used', '/marketplace', sc.used],
-          ].map(([scope, path, label]) => (
+            ['all', c.allOffers],
+            ['new', sc.new],
+            ['used', sc.used],
+          ].map(([scope, label]) => (
             <Link
               key={scope}
               className={section === scope ? 'is-active' : undefined}
               aria-current={section === scope ? 'page' : undefined}
-              to={query ? { pathname: path, search: new URLSearchParams({ q: query }).toString() } : path}
+              to={sectionLink(scope, signature)}
             >
               {label}
             </Link>

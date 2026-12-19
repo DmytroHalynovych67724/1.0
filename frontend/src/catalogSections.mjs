@@ -10,6 +10,15 @@ export function sectionPath(section) {
   return section === 'all' ? '/search' : section === 'used' ? '/marketplace' : '/catalog';
 }
 
+export function sectionLink(section, search) {
+  const current = new URLSearchParams(search);
+  const next = new URLSearchParams();
+  for (const key of ['category', 'q']) {
+    if (current.get(key)) next.set(key, current.get(key));
+  }
+  return sectionPath(section) + (next.size ? '?' + next.toString() : '');
+}
+
 export function sectionQuery(signature, section, region) {
   const params = new URLSearchParams(signature);
   params.set('region', region);

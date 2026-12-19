@@ -1,18 +1,17 @@
 import ProductImage from './ProductImage';
-import { specLabels } from '../specLabels.mjs';
+import { previewFacts } from '../previewFacts.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useStore } from '../store';
 import { ownsListing, canBuyListing, cartLabel, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
-import SupplySummary from './SupplySummary';
-import { categoryLabel } from '../catalogTaxonomy';
+import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 
 const words = {
-  pl: { title: 'Szybki podgląd', details: 'Pełne ogłoszenie', chat: 'Napisz', alert: 'Obserwuj cenę', saved: 'Obserwowanie ceny włączone', condition: 'Stan', delivery: 'Dostawa', trade: 'Możliwa negocjacja', both: 'Dostawa lub odbiór', shipping: 'Dostawa', pickup: 'Odbiór osobisty' },
-  uk: { title: 'Швидкий перегляд', details: 'Повне оголошення', chat: 'Написати', alert: 'Стежити за ціною', saved: 'Стеження за ціною ввімкнено', condition: 'Стан', delivery: 'Доставка', trade: 'Можливий торг', both: 'Доставка або самовивіз', shipping: 'Доставка', pickup: 'Самовивіз' },
-  en: { title: 'Quick view', details: 'Full listing', chat: 'Message', alert: 'Watch price', saved: 'Price watch enabled', condition: 'Condition', delivery: 'Delivery', trade: 'Negotiable', both: 'Delivery or pickup', shipping: 'Delivery', pickup: 'Pickup' },
+  pl: { title: 'Szybki podgląd', details: 'Zobacz produkt', chat: 'Napisz do sprzedawcy', alert: 'Obserwuj cenę', saved: 'Obserwowanie ceny włączone' },
+  uk: { title: 'Швидкий перегляд', details: 'Відкрити товар', chat: 'Написати продавцю', alert: 'Стежити за ціною', saved: 'Стеження за ціною ввімкнено' },
+  en: { title: 'Quick view', details: 'View product', chat: 'Message seller', alert: 'Watch price', saved: 'Price watch enabled' },
 };
 
 
@@ -69,6 +68,13 @@ export default function QuickView({ product: preview, onClose }) {
       navigate(`/account?tab=messages&conversation=${conversation.id}`);
     } catch (error) { flash(error.message); }
   };
+  const facts = previewFacts(product, language);
+  const buyable = canBuyListing(user, product);
+  const canContact = !own && !product.isDemo && product.status !== 'sold' &&
+    product.sellerAccountStatus !== 'suspended' && (!product.moderationStatus || product.moderationStatus === 'approved');
+  const contactFirst = !buyable && canContact;
+  const availability = availabilityFor(product);
+  const reason = availability === 'in_stock' ? oc.unavailable : (supplyCopy[language] || supplyCopy.pl)[availability];
   const images = product.images?.length ? product.images : [''];
   return createPortal(
     <div className="modal-backdrop quick-view-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -80,15 +86,32 @@ export default function QuickView({ product: preview, onClose }) {
             {images.length > 1 && <div>{images.map((item, index) => <button className={image === index ? 'is-active' : ''} type="button" aria-label={`${language === 'uk' ? 'Фото' : language === 'en' ? 'Photo' : 'Zdjęcie'} ${index + 1}`} aria-pressed={image === index} key={`${item}-${index}`} onClick={() => setImage(index)}><ProductImage src={item} category={product.category} language={language} alt=""/></button>)}</div>}
           </div>
           <div className="quick-view-info">
-            <small>{categoryLabel(product.category, language)} · {product.location}</small>
             <h2>{product.title}</h2>
-            {canSimulatePurchase(product) && <p className="demo-listing-notice" role="note">{testListingNote[language] || testListingNote.pl}</p>}
-            {product.isDemo && !canSimulatePurchase(product) && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Приклад оголошення. Фото ілюстративне, товар не продається.' : language === 'en' ? 'Demo listing. Illustrative photo; this item is not for sale.' : 'Oferta demonstracyjna. Zdjęcie ilustracyjne; produkt nie jest na sprzedaż.'}</p>}
-            <strong>{formatPrice(product.price, product.currency)}</strong>
-            <SupplySummary product={product} language={language} />
-            <dl><div><dt>{c.condition}</dt><dd>{t(product.condition === 'new' ? 'new' : 'used')}</dd></div><div><dt>{c.delivery}</dt><dd>{c[product.delivery] || product.delivery}</dd></div>{product.negotiable && <div><dt>{c.trade}</dt><dd>✓</dd></div>}{Object.entries(product.specs || {}).slice(0, 4).map(([key, value]) => <div key={key}><dt>{specLabels[key]?.[language] || key}</dt><dd>{value}</dd></div>)}</dl>
-            {own ? <div className="listing-owner-panel"><b>{oc.own}</b><p>{oc.text}</p><Link className="primary-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.edit}</Link></div> : <><div className="quick-view-actions"><button className="primary-button" disabled={!canBuyListing(user, product)} type="button" onClick={() => addToCart(product)}>{cartLabel(product, language, t('add'))}</button>{!canSimulatePurchase(product) && <button className="quiet-button" type="button" onClick={chat}>{c.chat}</button>}</div>{!canSimulatePurchase(product) && <button className="text-button" type="button" onClick={watch}>♡ {c.alert}</button>}</>}
-            <Link to={`/product/${product.id}`}>{c.details}</Link>
+            <div className="preview-price">
+              <strong>{formatPrice(product.price, product.currency)}</strong>
+              <span>{t(product.condition === 'new' ? 'new' : 'used')}</span>
+            </div>
+            {!!facts.length && <dl>{facts.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}</dl>}
+            {!own && !buyable && <small role="status">{reason}</small>}
+            <div className="quick-view-actions">
+              {contactFirst && <button className="primary-button" type="button" onClick={chat}>{c.chat}</button>}
+              <Link className={contactFirst ? 'quiet-button' : 'primary-button'} to={`/product/${product.id}`}>{c.details}</Link>
+              {own ? (
+                <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.edit}</Link>
+              ) : buyable && (
+                <button className="quiet-button" type="button" onClick={() => addToCart(product)}>
+                  {cartLabel(product, language, t('add'))}
+                </button>
+              )}
+            </div>
+            {own && <small>{oc.own}</small>}
+            {canSimulatePurchase(product) && <small>{testListingNote[language] || testListingNote.pl}</small>}
+            {canContact && !contactFirst && <div className="preview-secondary">
+              <button className="text-button" type="button" onClick={chat}>{c.chat}</button>
+              <button className="text-button" type="button" onClick={watch}>♡ {c.alert}</button>
+            </div>}
           </div>
         </div>
       </article>
