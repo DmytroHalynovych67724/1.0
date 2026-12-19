@@ -32,3 +32,12 @@ test('global search includes both conditions without carrying a stale condition'
   const search=sectionQuery('q=iPhone&condition=new&category=Smartfony','all','ua');
   assert.equal(search.has('condition'),false);assert.equal(search.get('q'),'iPhone');assert.equal(search.get('region'),'ua');
 });
+
+test('section switches keep category and search without incompatible filters', async () => {
+  const { sectionLink } = await import('../frontend/src/catalogSections.mjs');
+  const search = '?category=Smartfony&q=iphone+15&grade=A&condition=used&offset=12';
+  assert.equal(sectionLink('new', search), '/catalog?category=Smartfony&q=iphone+15');
+  assert.equal(sectionLink('used', 'category=Smartfony'), '/marketplace?category=Smartfony');
+  assert.equal(sectionLink('all', 'category=Foto+%26+Video'), '/search?category=Foto+%26+Video');
+  assert.equal(sectionLink('new', ''), '/catalog');
+});

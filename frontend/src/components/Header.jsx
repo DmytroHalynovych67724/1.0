@@ -6,7 +6,7 @@ import ComparePanel from './ComparePanel';
 import CategoryMenu from './CategoryMenu';
 import { useStore } from '../store';
 import { languages } from '../i18n';
-import { sectionCopy } from '../catalogSections.mjs';
+import { sectionCopy, sectionLink } from '../catalogSections.mjs';
 
 function Icon({ name }) {
   const paths = {
@@ -71,10 +71,11 @@ export default function Header() {
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
+  const catalogSearch = ['/catalog', '/marketplace', '/search'].includes(location.pathname) ? location.search : '';
   const links = [
     ['/', t('home')],
-    ['/catalog', sc.new],
-    ['/marketplace', sc.used],
+    [sectionLink('new', catalogSearch), sc.new],
+    [sectionLink('used', catalogSearch), sc.used],
     ['/games', t('games')],
     ['/trade-in', 'Trade-In'],
     ['/guides', language === 'pl' ? 'Poradnik' : language === 'uk' ? 'Порадник' : 'Guides'],
@@ -97,7 +98,7 @@ export default function Header() {
         <Logo />
         <div className="header-search-row">
           <GlobalSearch key={`${location.pathname}:${new URLSearchParams(location.search).get('q') || ''}`} initialQuery={new URLSearchParams(location.search).get('q') || ''} language={language} placeholder={t('search')} onSearch={()=>setMenuOpen(false)}/>
-          <NavLink className="mobile-catalog-link" to="/catalog" onClick={() => setMenuOpen(false)}>{t('catalog')}</NavLink>
+          <NavLink className="mobile-catalog-link" to={sectionLink('new', catalogSearch)} onClick={() => setMenuOpen(false)}>{t('catalog')}</NavLink>
         </div>
         <div className="header-tools">
           <button className="icon-button header-compare" type="button" aria-label={compareLabel} onClick={() => setCompareOpen(true)}>

@@ -431,3 +431,44 @@
     font-weight: 600;
   }
 }
+
+.quick-view-grid > * { min-width: 0; }
+.quick-view-modal .quick-view-info { gap: 14px; overflow-wrap: anywhere; }
+.quick-view-modal .quick-view-info h2 { margin: 0; font-size: clamp(21px, 2.4vw, 29px); line-height: 1.15; }
+.preview-price, .preview-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.preview-price strong { font-size: 24px; }
+.preview-price span { font-size: 13px; font-weight: 600; background: var(--canvas-2); padding: 5px 10px; border-radius: 8px; }
+.quick-view-modal .quick-view-info dl { margin: 0; }
+.quick-view-modal .quick-view-info dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+  min-height: 0;
+  font-size: 14px;
+}
+.quick-view-info dt, .quick-view-info > small { color: var(--muted); }
+.quick-view-modal .quick-view-actions { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.quick-view-modal .quick-view-actions > * {
+  min-width: 0;
+  min-height: 46px;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  padding: 10px;
+}
+.quick-view-info .preview-secondary .text-button { margin: 0; min-height: 36px; }
+.quick-view-gallery > div { overflow-x: auto; }
+.quick-view-gallery button { flex-shrink: 0; }
+@media (max-width: 800px) {
+  .quick-view-modal > header { flex-basis: 48px; }
+  .quick-view-modal .quick-view-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .quick-view-modal .quick-view-gallery > img { height: clamp(108px, 23dvh, 200px); }
+  .quick-view-modal .quick-view-info { gap: 10px; }
+  .quick-view-modal .quick-view-info dl div { padding: 6px 0; font-size: 13px; }
+}
+
+/* This studio shot has a large transparent margin around the device. */
+.product-card-react__media > a img[src*="images.samsung.com/"][src*="ph-galaxy-s23-s911-"] {
+  scale: 1.24;
+}
