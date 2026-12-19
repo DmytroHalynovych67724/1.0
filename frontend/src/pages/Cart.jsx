@@ -2,6 +2,7 @@ import DemoOrders, { useDemoOrders } from '../components/DemoOrders';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { safeSessionStorage } from '../browserStorage.mjs';
 import { placeDemoOrder } from '../demoOrders.mjs';
 import ProductImage from '../components/ProductImage';
 import dpdLogo from '../../assets/carriers/dpd.png';
@@ -127,7 +128,7 @@ export default function Cart() {
   }[language] || { note: 'Test purchase. No payment or shipment will occur.', submit: 'Place test order', saved: 'Test order placed', mixed: 'Test items require a separate order.' };
   const navigate = useNavigate();
   const [promoCode, setPromoCode] = useState('');
-  const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', deliveryOption: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
+  const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
   const [busy, setBusy] = useState(false);
   const [history, refreshHistory] = useDemoOrders(user);
   const [demoReceipt, setDemoReceipt] = useState(null);
@@ -153,7 +154,17 @@ export default function Cart() {
   const shippingAllowed = cart.every((item) => item.product.delivery !== 'pickup');
   const pickupAllowed = packageCount === 1 && cart.every((item) => item.product.delivery !== 'shipping');
   const deliveryOptions = useMemo(() => (fulfillment?.delivery || []).filter((option) => (option.kind === 'pickup' ? pickupAllowed : shippingAllowed) && fulfillment.payments.some((method) => paymentFitsDelivery(method, option.kind))), [fulfillment, pickupAllowed, shippingAllowed]);
-  const selectedDelivery = deliveryOptions.find((option) => option.id === checkout.deliveryOption) || deliveryOptions[0];
+  const deliveryKey = ['nashary-delivery', user?.id || 'guest', region, demoCart ? 'demo' : 'live'].join(':');
+  const readChoice = () => ({ key: deliveryKey, id: safeSessionStorage.getItem(deliveryKey) });
+  const [deliveryChoice, setDeliveryChoice] = useState(readChoice);
+  if (deliveryChoice.key !== deliveryKey) setDeliveryChoice(readChoice());
+  const chooseDelivery = id => {
+    safeSessionStorage.setItem(deliveryKey, id);
+    setDeliveryChoice({ key: deliveryKey, id });
+  };
+  const selectedDelivery = deliveryOptions.find(option =>
+    deliveryChoice.key === deliveryKey && option.id === deliveryChoice.id
+  ) || deliveryOptions[0];
   const paymentOptions = useMemo(() => (fulfillment?.payments || []).filter((method) => paymentFitsDelivery(method, selectedDelivery?.kind)), [fulfillment, selectedDelivery?.kind]);
   const selectedPayment = paymentOptions.includes(checkout.paymentMethod) ? checkout.paymentMethod : paymentOptions[0];
   const shipping = selectedDelivery ? (selectedDelivery.priceCents / 100) * (selectedDelivery.kind === 'pickup' ? 1 : packageCount) : 0;
@@ -172,6 +183,8 @@ export default function Cart() {
       refreshHistory();
       setDemoReceipt(orders[0].id);
       window.scrollTo(0, 0);
+      safeSessionStorage.removeItem(deliveryKey);
+      setDeliveryChoice({ key: deliveryKey, id: null });
       setCart([]);
       return;
     }
@@ -206,6 +219,8 @@ export default function Cart() {
           checkout: checkoutPayload,
         }),
       });
+      safeSessionStorage.removeItem(deliveryKey);
+      setDeliveryChoice({ key: deliveryKey, id: null });
       setCart([]);
       flash(`#${order.id.slice(0, 8)} · ${order.checkout?.demoPurchase ? test.saved : c.created}`);
       navigate('/account?tab=orders');
@@ -265,7 +280,7 @@ export default function Cart() {
             {!selectedDelivery && <p className="checkout-note checkout-note--unavailable" role="status">{controls.noDelivery}</p>}
             {selectedDelivery && !pickupAllowed && packageCount > 1 && <p className="checkout-note">{c.pickupMulti}</p>}
             <div className="fulfillment-options">
-              {deliveryOptions.map((option) => <button type="button" key={option.id} aria-pressed={selectedDelivery?.id === option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, deliveryOption: option.id }))}>
+              {deliveryOptions.map((option) => <button type="button" key={option.id} aria-pressed={selectedDelivery?.id === option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => chooseDelivery(option.id)}>
                 <DeliveryMark option={option} />
                 <span><b>{localized(deliveryNames, option.id, language)}</b>{!simulatedCart && <small>{localized(deliveryDescriptions, option.kind, language)}</small>}</span>
                 <span className="fulfillment-price"><b>{option.priceCents ? formatPrice(option.priceCents / 100, currency) : c.free}</b><small>{option.etaMax ? `${option.etaMin}–${option.etaMax} ${c.days}` : '—'}</small></span>
