@@ -8,7 +8,7 @@ import { api } from '../api';
 import { isMarketListing } from '../market.mjs';
 import { useStore } from '../store';
 import ProductCard from '../components/ProductCard';
-import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, canSimulatePurchase, testListingNote, ownerCopy } from '../listingPolicy.mjs';
 import '../productDetails.css';
 import { sectionCopy, sectionPath } from '../catalogSections.mjs';
 import { categoryLabel } from '../catalogTaxonomy';
@@ -22,6 +22,8 @@ const words = {
   pl: {
     loading: 'Ładowanie…',
     missing: 'Nie znaleziono produktu',
+    unavailable: 'Nie udało się wczytać ogłoszenia',
+    retry: 'Spróbuj ponownie',
     verified: 'zweryfikowany',
     offerTime: 'Oferta będzie ważna przez 48 godzin.',
     safeChat: 'Bezpieczna rozmowa w NaShary',
@@ -37,6 +39,8 @@ const words = {
   uk: {
     loading: 'Завантаження…',
     missing: 'Товар не знайдено',
+    unavailable: 'Не вдалося завантажити оголошення',
+    retry: 'Спробувати ще раз',
     verified: 'перевірений',
     offerTime: 'Пропозиція буде дійсна 48 годин.',
     safeChat: 'Безпечна розмова в NaShary',
@@ -52,6 +56,8 @@ const words = {
   en: {
     loading: 'Loading…',
     missing: 'Product not found',
+    unavailable: 'Could not load this listing',
+    retry: 'Try again',
     verified: 'verified',
     offerTime: 'The offer will be valid for 48 hours.',
     safeChat: 'Secure conversation in NaShary',
@@ -97,6 +103,8 @@ function ProductDetails({ id }) {
   const supply = supplyCopy[language] || supplyCopy.pl;
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [offer, setOffer] = useState('');
   const [activeImage, setActiveImage] = useState(0);
   const [related, setRelated] = useState([]);
@@ -111,10 +119,10 @@ function ProductDetails({ id }) {
     let cancelled = false;
     api(`/products/${encodeURIComponent(id)}`)
       .then((value) => { if (!cancelled) setProduct(isMarketListing(value) ? value : null); })
-      .catch(() => { if (!cancelled) setProduct(null); })
+      .catch((error) => { if (!cancelled) setLoadFailed(error?.status !== 404); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, loadAttempt]);
   useEffect(() => {
     if (!product) return;
     const rawStored = readJson('nashary-recent', []);
@@ -190,10 +198,18 @@ function ProductDetails({ id }) {
   if (!product)
     return (
       <div className="shell empty-panel">
-        <h1>{c.missing}</h1>
+        <h1>{loadFailed ? c.unavailable : c.missing}</h1>
+        {loadFailed && (
+          <button type="button" className="primary-button" onClick={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}>{c.retry}</button>
+        )}
         <Link to="/catalog">{t('continue')}</Link>
       </div>
     );
+  const simulated = canSimulatePurchase(product);
   const photoCount = product.images?.length || 0;
   const photoLabel = product.isDemo
     ? { uk: 'Ілюстративне фото', en: 'Illustrative photo', pl: 'Zdjęcie ilustracyjne' }[language]
@@ -240,7 +256,8 @@ function ProductDetails({ id }) {
             {categoryLabel(product.category, language) || product.category} · {product.location}
           </span>
           <h1>{product.title}</h1>
-          {product.isDemo && !product.demoPurchase && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Демонстраційний товар. Ціна, залишок і стан тестові; фото ілюстративне. Цей товар не продається.' : language === 'en' ? 'Demo listing. Price, stock and condition are test data; photos are illustrative. This item is not for sale.' : 'Produkt demonstracyjny. Cena, stan i ilość są testowe; zdjęcia są ilustracyjne. Produkt nie jest na sprzedaż.'}</p>}
+          {simulated && <p className="demo-listing-notice" role="note">{testListingNote[language] || testListingNote.pl}</p>}
+          {product.isDemo && !product.demoPurchase && !simulated && <p className="demo-listing-notice" role="note">{language === 'uk' ? 'Демонстраційний товар. Ціна, залишок і стан тестові; фото ілюстративне. Цей товар не продається.' : language === 'en' ? 'Demo listing. Price, stock and condition are test data; photos are illustrative. This item is not for sale.' : 'Produkt demonstracyjny. Cena, stan i ilość są testowe; zdjęcia są ilustracyjne. Produkt nie jest na sprzedaż.'}</p>}
           <div className="listing-status-row">{(!product.isDemo || product.demoPurchase) && <span className={availabilityFor(product) === 'in_stock' ? 'is-available' : ''}>{supply[availabilityFor(product)]}</span>}<span>{t(product.condition === 'new' ? 'new' : 'used')}</span>{product.supplyDetails?.marketVersion && <span>{product.supplyDetails.marketVersion}</span>}</div>
           <div className="buy-price">
             {formatPrice(product.price, product.currency)}
@@ -256,17 +273,17 @@ function ProductDetails({ id }) {
             type="button"
             onClick={() => addToCart(product)}
           >
-            {product.isDemo && !product.demoPurchase ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : t('add')}
+            {product.isDemo && !product.demoPurchase && !simulated ? (language === 'uk' ? 'Демонстраційне оголошення' : language === 'pl' ? 'Oferta demonstracyjna' : 'Example listing') : availabilityFor(product) !== 'in_stock' ? supply[availabilityFor(product)] : t('add')}
           </button>
-          <button className="watch-price-button" type="button" onClick={watchPrice}>♡ {c.watch}</button>
-          <button
+          {!simulated && <button className="watch-price-button" type="button" onClick={watchPrice}>♡ {c.watch}</button>}
+          {!simulated && <button
             className="quiet-button quiet-button--wide"
             type="button"
             onClick={() => openChat(false)}
           >
             {['on_order', 'expected'].includes(availabilityFor(product)) ? supply.inquiry : t('message')}
-          </button>
-          {product.negotiable && canBuyListing(user, product) ? <div className="offer-box">
+          </button>}
+          {!simulated && product.negotiable && canBuyListing(user, product) ? <div className="offer-box">
             <label>
               {t('negotiate')}
               <div>

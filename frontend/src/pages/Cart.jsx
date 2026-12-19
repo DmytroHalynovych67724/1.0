@@ -22,7 +22,7 @@ import {
   paymentNames,
 } from '../checkoutOptions';
 import { useStore } from '../store';
-import { ownsListing, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canSimulatePurchase, ownerCopy } from '../listingPolicy.mjs';
 import { supplyCopy } from '../supplyDetails.mjs';
 
 const words = {
@@ -119,8 +119,11 @@ export default function Cart() {
   const controls = cartControls[language] || cartControls.pl;
   const oc = ownerCopy[language] || ownerCopy.pl;
   const containsOwn = cart.some((item) => ownsListing(user, item.product));
-  const demoCart = cart.some(item => item.product.demoPurchase);
-  const mixedCart = demoCart && cart.some(item => !item.product.demoPurchase);
+  const simulatedCart = cart.some(({ product }) => canSimulatePurchase(product));
+  const demoCart = simulatedCart || cart.some(({ product }) => product.demoPurchase);
+  const mixedCart = simulatedCart
+    ? cart.some(({ product }) => !canSimulatePurchase(product))
+    : demoCart && cart.some(({ product }) => !product.demoPurchase);
   const test = {
     uk: { note: 'Тестова покупка. Оплати та відправлення не буде.', submit: 'Оформити тестове замовлення', saved: 'Тестове замовлення оформлено', mixed: 'Для тестових товарів потрібне окреме замовлення.' },
     pl: { note: 'Zakup testowy. Zamówienie nie zostanie opłacone ani wysłane.', submit: 'Złóż zamówienie testowe', saved: 'Zamówienie testowe złożone', mixed: 'Produkty testowe wymagają oddzielnego zamówienia.' },
@@ -130,13 +133,15 @@ export default function Cart() {
   const [promoCode, setPromoCode] = useState('');
   const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', deliveryOption: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
   const [busy, setBusy] = useState(false);
+  const [demoReceipt, setDemoReceipt] = useState(null);
   const submitting = useRef(false);
   const region = cart[0]?.product.region || selectedRegion || 'pl';
   const currency = cart[0]?.product.currency || { pl: 'PLN', ua: 'UAH', eu: 'EUR' }[region];
   const [remoteFulfillment, setRemoteFulfillment] = useState({});
-  const fulfillment = remoteFulfillment[region] || fulfillmentFallback[region];
+  const fulfillment = (!simulatedCart && remoteFulfillment[region]) || fulfillmentFallback[region];
 
   useEffect(() => {
+    if (simulatedCart || !cart.length) return;
     api(`/orders/options?region=${encodeURIComponent(region)}`)
       .then((options) => {
         if (Array.isArray(options?.delivery) && Array.isArray(options?.payments)) {
@@ -144,7 +149,7 @@ export default function Cart() {
         }
       })
       .catch(() => {});
-  }, [region]);
+  }, [region, simulatedCart, cart.length]);
 
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.product.price * item.qty, 0), [cart]);
   const packageCount = useMemo(() => new Set(cart.map((item) => item.product.sellerId || `seller:${item.product.seller}`)).size, [cart]);
@@ -163,8 +168,13 @@ export default function Cart() {
     if (submitting.current) return;
     if (containsOwn) return flash(oc.cart);
     if (mixedCart) return flash(test.mixed);
-    if (!user) return;
     if (!selectedDelivery || !selectedPayment) return flash(c.unavailable);
+    if (simulatedCart) {
+      setDemoReceipt({ delivery: selectedDelivery.id, total, currency });
+      setCart([]);
+      return;
+    }
+    if (!user) return;
     const checkoutPayload = {
       customerName: checkout.name.trim(),
       phone: checkout.phone.trim(),
@@ -217,6 +227,13 @@ export default function Cart() {
     }
   };
 
+  if (!cart.length && demoReceipt) return <div className="shell empty-cart">
+    <h1>{test.saved}</h1>
+    <p>{test.note}</p>
+    <p>{localized(deliveryNames, demoReceipt.delivery, language)} · {formatPrice(demoReceipt.total, demoReceipt.currency)}</p>
+    <Link className="primary-button" to="/catalog">{t('continue')}</Link>
+  </div>;
+
   if (!cart.length) return <div className="shell empty-cart"><h1>{t('cartEmpty')}</h1><p>{c.hint}</p><Link className="primary-button" to="/catalog">{t('continue')}</Link></div>;
 
   return (
@@ -231,15 +248,15 @@ export default function Cart() {
           <strong>{formatPrice(item.product.price * item.qty, item.product.currency)}</strong>
         </article>)}
 
-        {user && <>
-          <section className="checkout-step">
+        {(user || simulatedCart) && !mixedCart && <>
+          {!simulatedCart && <section className="checkout-step">
             <header><span className="checkout-step-icon"><img src={checkoutContactIcon} alt="" /></span><div><h2>{c.receiver}</h2></div></header>
             <div className="form-grid-react">
               <label>{c.name}<input required autoComplete="name" value={checkout.name} onChange={change('name')} /></label>
               <label>{c.phone}<input required type="tel" autoComplete="tel" value={checkout.phone} onChange={change('phone')} /></label>
               <label className="span-2">Email<input required type="email" autoComplete="email" value={checkout.email} onChange={change('email')} /></label>
             </div>
-          </section>
+          </section>}
 
           <section className="checkout-step">
             <header><span className="checkout-step-icon"><img src={checkoutDeliveryIcon} alt="" /></span><div><h2>{c.deliveryTitle.replace(/^\d+\s·\s/, '')}</h2></div><b className="region-chip">{region.toUpperCase()} · {localized(regionNames, region, language)}</b></header>
@@ -248,35 +265,35 @@ export default function Cart() {
             <div className="fulfillment-options">
               {deliveryOptions.map((option) => <button type="button" key={option.id} aria-pressed={selectedDelivery?.id === option.id} className={selectedDelivery?.id === option.id ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, deliveryOption: option.id }))}>
                 <DeliveryMark option={option} />
-                <span><b>{localized(deliveryNames, option.id, language)}</b><small>{localized(deliveryDescriptions, option.kind, language)}</small></span>
+                <span><b>{localized(deliveryNames, option.id, language)}</b>{!simulatedCart && <small>{localized(deliveryDescriptions, option.kind, language)}</small>}</span>
                 <span className="fulfillment-price"><b>{option.priceCents ? formatPrice(option.priceCents / 100, currency) : c.free}</b><small>{option.etaMax ? `${option.etaMin}–${option.etaMax} ${c.days}` : '—'}</small></span>
               </button>)}
             </div>
 
-            {selectedDelivery?.kind === 'point' && <div className="form-grid-react checkout-address"><label>{c.city}<input required autoComplete="address-level2" value={checkout.city} onChange={change('city')} /></label><label>{c.point}<input required placeholder={c.pointPlaceholder} value={checkout.deliveryPoint} onChange={change('deliveryPoint')} /></label></div>}
-            {fulfillment.inPostSandbox && selectedDelivery?.id === 'inpost_locker' && <InPostSandboxPoints
+            {!simulatedCart && selectedDelivery?.kind === 'point' && <div className="form-grid-react checkout-address"><label>{c.city}<input required autoComplete="address-level2" value={checkout.city} onChange={change('city')} /></label><label>{c.point}<input required placeholder={c.pointPlaceholder} value={checkout.deliveryPoint} onChange={change('deliveryPoint')} /></label></div>}
+            {!simulatedCart && fulfillment.inPostSandbox && selectedDelivery?.id === 'inpost_locker' && <InPostSandboxPoints
               key={checkout.city.trim()} city={checkout.city} point={checkout.deliveryPoint} language={language}
               onChoose={(code) => setCheckout(value => ({ ...value, deliveryPoint: code }))}
             />}
-            {selectedDelivery?.kind === 'courier' && <div className="form-grid-react checkout-address">
+            {!simulatedCart && selectedDelivery?.kind === 'courier' && <div className="form-grid-react checkout-address">
               <label className="span-2">{c.address}<input required autoComplete="street-address" value={checkout.address} onChange={change('address')} /></label>
               <label>{c.city}<input required autoComplete="address-level2" value={checkout.city} onChange={change('city')} /></label>
               <label>{c.postal}<input required autoComplete="postal-code" value={checkout.postalCode} onChange={change('postalCode')} /></label>
               {region === 'eu' && <label className="span-2">{c.country}<input required autoComplete="country-name" value={checkout.country} onChange={change('country')} /></label>}
             </div>}
-            {selectedDelivery?.kind === 'pickup' && <div className="pickup-explainer"><DeliveryMark option={selectedDelivery} compact /><p>{localized(deliveryDescriptions, 'pickup', language)}</p></div>}
-            {selectedDelivery && selectedDelivery.kind !== 'pickup' && <div className="delivery-meta"><span><small>{c.eta}</small><b>{selectedDelivery.etaMin}–{selectedDelivery.etaMax} {c.days}</b></span><span><small>{c.deliveryFor}</small><b>{packageCount} {packageCount === 1 ? c.package : c.packages}</b></span><span><small>{c.secure}</small><b>{c.trackingSeller}</b></span></div>}
+            {!simulatedCart && selectedDelivery?.kind === 'pickup' && <div className="pickup-explainer"><DeliveryMark option={selectedDelivery} compact /><p>{localized(deliveryDescriptions, 'pickup', language)}</p></div>}
+            {!simulatedCart && selectedDelivery && selectedDelivery.kind !== 'pickup' && <div className="delivery-meta"><span><small>{c.eta}</small><b>{selectedDelivery.etaMin}–{selectedDelivery.etaMax} {c.days}</b></span><span><small>{c.deliveryFor}</small><b>{packageCount} {packageCount === 1 ? c.package : c.packages}</b></span><span><small>{c.secure}</small><b>{c.trackingSeller}</b></span></div>}
           </section>
 
           <section className="checkout-step">
             <header><div><h2>{c.paymentTitle.replace(/^\d+\s·\s/, '')}</h2></div></header>
             <div className="payment-options">
               {paymentOptions.map((method) => <button type="button" key={method} aria-pressed={selectedPayment === method} className={selectedPayment === method ? 'is-active' : ''} onClick={() => setCheckout((value) => ({ ...value, paymentMethod: method }))}>
-                <PaymentMark method={method} /><span><b>{localized(paymentNames, method, language)}</b><small>{localized(paymentDescriptions, method, language)}</small></span><span className="payment-radio" />
+                <PaymentMark method={method} /><span><b>{localized(paymentNames, method, language)}</b>{!simulatedCart && <small>{localized(paymentDescriptions, method, language)}</small>}</span><span className="payment-radio" />
               </button>)}
             </div>
             {!demoCart && <p className="checkout-note">{c.onlinePending}</p>}
-            <label className="checkout-comment">{c.comment}<textarea value={checkout.comment} onChange={change('comment')} placeholder={c.commentPlaceholder} maxLength="500" /></label>
+            {!simulatedCart && <label className="checkout-comment">{c.comment}<textarea value={checkout.comment} onChange={change('comment')} placeholder={c.commentPlaceholder} maxLength="500" /></label>}
           </section>
         </>}
       </section>
@@ -284,12 +301,12 @@ export default function Cart() {
       <aside className="cart-summary">
         <h2>{t('summary')}</h2>
         {demoCart && <p className="checkout-note" role="status">{mixedCart ? test.mixed : test.note}</p>}
-        <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div>{user && <><div><dt>{c.shippingPrice}</dt><dd>{!selectedDelivery ? '—' : shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{selectedDelivery ? formatPrice(total, currency) : '—'}</dd></div></>}</dl>
-        {user ? <>
-          {selectedDelivery && <div className="summary-choice"><DeliveryMark option={selectedDelivery} compact /><div><span>{selectedDelivery.carrier}</span><small>{packageCount} {packageCount === 1 ? c.package : c.packages} · {c.serverTariff}</small></div></div>}
-          <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /></div></label>
+        <dl><div><dt>{t('subtotal')}</dt><dd>{formatPrice(subtotal, currency)}</dd></div>{(user || simulatedCart) && <><div><dt>{c.shippingPrice}</dt><dd>{!selectedDelivery ? '—' : shipping ? formatPrice(shipping, currency) : c.free}</dd></div><div className="summary-total"><dt>{t('total')}</dt><dd>{selectedDelivery ? formatPrice(total, currency) : '—'}</dd></div></>}</dl>
+        {mixedCart ? null : (user || simulatedCart) ? <>
+          {selectedDelivery && <div className="summary-choice"><DeliveryMark option={selectedDelivery} compact /><div><span>{selectedDelivery.carrier}</span><small>{packageCount} {packageCount === 1 ? c.package : c.packages}{!simulatedCart && ` · ${c.serverTariff}`}</small></div></div>}
+          {!simulatedCart && <label>{t('promo')}<div className="promo-input"><input value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="KOD-123" /></div></label>}
           <button className="primary-button primary-button--wide" disabled={busy || containsOwn || mixedCart || !selectedDelivery || !selectedPayment} type="submit">{busy ? '…' : demoCart ? test.submit : c.order}</button>
-          <small>{c.check}</small>
+          {!simulatedCart && <small>{c.check}</small>}
         </> : <>
           <p className="checkout-note">{controls.signIn}</p>
           <Link className="primary-button primary-button--wide" to="/auth" state={{ from: '/cart' }}>{t('login')}</Link>

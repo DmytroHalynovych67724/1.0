@@ -210,3 +210,143 @@
   border-radius: 10px;
   background: var(--brand-soft);
 }
+
+.header-search-row { min-width: 0; }
+.mobile-catalog-link { display: none; }
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+.toast a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding-inline: 8px;
+  color: var(--brand);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .app-header__main {
+    height: auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-rows: 52px auto;
+    gap: 4px 6px;
+    padding-block: 4px 10px;
+  }
+  .app-header__main .brand-logo { justify-self: start; gap: 6px; }
+  .app-header__main .brand-mark { width: 34px; height: 34px; }
+  .app-header__main .brand-wordmark { font-size: clamp(16px, 5vw, 21px); }
+  .header-tools .header-compare,
+  .header-tools .locale { display: none; }
+  .header-tools :is(.account-indicator, .favorites-indicator, .cart-indicator) {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+  }
+  .mobile-languages {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
+    margin-bottom: 6px;
+    border-radius: 14px;
+    background: var(--canvas);
+  }
+  .mobile-languages button {
+    min-height: 44px;
+    padding: 0 2px;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-languages button[aria-pressed='true'] {
+    background: var(--paper);
+    color: var(--brand);
+    box-shadow: 0 1px 4px #0002;
+  }
+  .header-search-row {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .header-search-row .global-search {
+    grid-area: auto;
+    min-width: 0;
+    height: 44px;
+    gap: 8px;
+    padding-left: 10px;
+    box-shadow: none;
+  }
+  .header-search-row input[type='search'] { font-size: 16px; }
+  .mobile-catalog-link {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .mobile-catalog-link.active { background: var(--brand-soft); color: var(--brand); }
+  .app-header .app-nav { top: 100%; max-height: 72dvh; overflow-y: auto; }
+  .orders-grid { grid-template-columns: minmax(0, 1fr); }
+  .orders-grid > article { min-width: 0; padding: 16px; }
+  .orders-grid footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .orders-grid footer > div { display: grid; gap: 4px; text-align: right; }
+  .order-item { align-items: start; }
+  .order-item-copy { overflow-wrap: anywhere; }
+  .toast { bottom: max(16px, env(safe-area-inset-bottom)); width: max-content; }
+  .assistant { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .assistant-toggle { width: 46px; height: 46px; }
+  .assistant-toggle .brand-mark { width: 30px; height: 30px; }
+  .toast { max-width: calc(100% - 132px); }
+}
+
+@media (max-width: 520px) {
+  .product-card-react--list {
+    grid-template-columns: minmax(100px, 35%) minmax(0, 1fr);
+    gap: 0;
+  }
+  .product-card-react--list .product-card-react__media {
+    width: auto;
+    height: auto;
+    min-height: 142px;
+    margin: 8px;
+  }
+  .product-card-react--list .product-card-actions { inset: 4px 0 auto; justify-content: center; gap: 1px; }
+  .product-card-react--list .product-card-actions button { width: 32px; height: 36px; }
+  .product-card-react--list .product-card-react__body { min-width: 0; padding: 12px 10px 12px 0; }
+  .product-card-react--list .product-card-buy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .product-card-react--list .product-supply-status { margin: 0; }
+  .product-card-react--list .product-card-buy :is(.primary-button, .quiet-button) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+    white-space: normal;
+    text-align: center;
+  }
+}

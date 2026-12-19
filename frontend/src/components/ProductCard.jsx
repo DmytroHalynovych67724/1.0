@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 import { categoryLabel } from '../catalogTaxonomy';
 import { accountCopy } from '../accountCopy';
-import { ownsListing, canBuyListing, ownerCopy } from '../listingPolicy.mjs';
+import { ownsListing, canBuyListing, canSimulatePurchase, ownerCopy } from '../listingPolicy.mjs';
 import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 
 const copy = {
@@ -136,7 +136,7 @@ export default function ProductCard({ product, view = 'grid', conditionContext, 
             <strong>{formatPrice(product.price, product.currency)}</strong>
             {product.oldPrice ? <del>{formatPrice(product.oldPrice, product.currency)}</del> : null}
           </div>
-          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : (!product.isDemo || product.demoPurchase) && <button
+          {own ? <Link className="quiet-button" to={`/account?tab=listings&edit=${product.id}`}>{oc.manage}</Link> : (!product.isDemo || product.demoPurchase || canSimulatePurchase(product)) && <button
             className="primary-button"
             type="button"
             disabled={!canBuyListing(user, product)}

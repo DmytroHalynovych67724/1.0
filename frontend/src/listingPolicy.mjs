@@ -4,9 +4,20 @@ export function ownsListing(user, product) {
   return Boolean(user?.id && product?.sellerId && user.id === product.sellerId);
 }
 
+export function canSimulatePurchase(product) {
+  return product?.isDemo === true && !product.demoPurchase && typeof product.id === 'string' && product.id.startsWith('demo-');
+}
+
+export const testListingNote = {
+  uk: 'Демо-товар · доступне тестове оформлення.',
+  pl: 'Produkt demo · dostępne zamówienie testowe.',
+  en: 'Demo listing · try a test checkout.',
+};
+
 export function canBuyListing(user, product) {
-  return Boolean(product && !ownsListing(user, product) && (!product.isDemo || product.demoPurchase) &&
-    !(product.condition === 'new' && !product.demoPurchase && product.sellerCanSellNew === false) &&
+  const testPurchase = product?.demoPurchase || canSimulatePurchase(product);
+  return Boolean(product && !ownsListing(user, product) && (!product.isDemo || testPurchase) &&
+    !(product.condition === 'new' && !testPurchase && product.sellerCanSellNew === false) &&
     availabilityFor(product) === 'in_stock' && (!product.status || product.status === 'active') &&
     (!product.moderationStatus || product.moderationStatus === 'approved') && product.sellerAccountStatus !== 'suspended');
 }
