@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
 import Assistant from './Assistant';
@@ -25,7 +25,7 @@ const pageTitles = {
 };
 
 export default function Layout() {
-  const { notice, language } = useStore();
+  const { notice, language, t } = useStore();
   const location = useLocation();
   const authOnly = location.pathname === '/auth';
   const mainRef = useRef(null);
@@ -62,8 +62,9 @@ export default function Layout() {
       {authOnly ? null : <Footer />}
       {authOnly ? null : <Assistant />}
       {notice && (
-        <div className="toast" role="status">
-          {notice}
+        <div className="toast">
+          <span role="status">{notice}</span>
+          {notice === t('added') && location.pathname !== '/cart' && <Link to="/cart">{t('cart')}</Link>}
         </div>
       )}
       <ScrollRestoration />

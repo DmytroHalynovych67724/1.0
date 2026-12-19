@@ -37,6 +37,7 @@ function Icon({ name }) {
     heart: (
       <path d="M20.5 9.2c0 5-8.5 10-8.5 10s-8.5-5-8.5-10A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 8.5 3.2Z" />
     ),
+    compare: <path d="M5 20V10M12 20V4M19 20V7" />,
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     moon: <path d="M20 15.4A8.2 8.2 0 0 1 8.6 4 8.5 8.5 0 1 0 20 15.4Z" />,
     sun: (
@@ -61,6 +62,7 @@ export default function Header() {
   const [compareOpen, setCompareOpen] = useState(false);
   const localeRef = useRef(null);
   const location = useLocation();
+  const compareLabel = language === 'uk' ? 'Порівняти товари' : language === 'pl' ? 'Porównaj produkty' : 'Compare products';
   const sc = sectionCopy[language] || sectionCopy.pl;
   useEffect(() => {
     const close = (event) => {
@@ -79,7 +81,7 @@ export default function Header() {
   ];
   return (
     <header className="app-header">
-      <div className="shell app-header__main">
+      <div className="shell app-header__main" onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false); }}>
         <button
           className="icon-button mobile-only"
           type="button"
@@ -93,10 +95,13 @@ export default function Header() {
           <Icon name="menu" />
         </button>
         <Logo />
-        <GlobalSearch key={`${location.pathname}:${new URLSearchParams(location.search).get('q') || ''}`} initialQuery={new URLSearchParams(location.search).get('q') || ''} language={language} placeholder={t('search')} onSearch={()=>setMenuOpen(false)}/>
+        <div className="header-search-row">
+          <GlobalSearch key={`${location.pathname}:${new URLSearchParams(location.search).get('q') || ''}`} initialQuery={new URLSearchParams(location.search).get('q') || ''} language={language} placeholder={t('search')} onSearch={()=>setMenuOpen(false)}/>
+          <NavLink className="mobile-catalog-link" to="/catalog" onClick={() => setMenuOpen(false)}>{t('catalog')}</NavLink>
+        </div>
         <div className="header-tools">
-          <button className="icon-button header-compare" type="button" aria-label={language === 'uk' ? 'Порівняти товари' : language === 'pl' ? 'Porównaj produkty' : 'Compare products'} onClick={() => setCompareOpen(true)}>
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20V7" /></svg>
+          <button className="icon-button header-compare" type="button" aria-label={compareLabel} onClick={() => setCompareOpen(true)}>
+            <Icon name="compare" />
             {comparison.length > 0 && <b>{comparison.length}</b>}
           </button>
           <button
@@ -176,21 +181,19 @@ export default function Header() {
             ＋ {t('sell')}
           </NavLink>
           <div className="mobile-nav-extras mobile-only">
-            <Link to={user ? '/account' : '/auth'} onClick={() => setMenuOpen(false)}>
-              <Icon name="user" />
-              <span>{t('account')}</span>
-              {user && <b>{user.username}</b>}
-            </Link>
-            <Link to="/favorites" onClick={() => setMenuOpen(false)}>
-              <Icon name="heart" />
-              <span>{language === 'pl' ? 'Ulubione' : language === 'uk' ? 'Обране' : 'Favourites'}</span>
-              {favorites.length > 0 && <b>{favorites.length}</b>}
-            </Link>
-            <Link to="/cart" onClick={() => setMenuOpen(false)}>
-              <Icon name="bag" />
-              <span>{t('cart')}</span>
-              {cart.length > 0 && <b>{cart.reduce((sum, item) => sum + item.qty, 0)}</b>}
-            </Link>
+            <div className="mobile-languages" role="group" aria-label={t('language')}>
+              {Object.entries(languages).map(([code, item]) => (
+                <button key={code} type="button" lang={code} aria-pressed={language === code}
+                  onClick={() => setLanguage(code)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => { setMenuOpen(false); setCompareOpen(true); }}>
+              <Icon name="compare" />
+              <span>{compareLabel}</span>
+              {comparison.length > 0 && <b>{comparison.length}</b>}
+            </button>
             <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
               <span>{theme === 'dark' ? (language === 'pl' ? 'Tryb jasny' : language === 'uk' ? 'Світла тема' : 'Light mode') : (language === 'pl' ? 'Tryb ciemny' : language === 'uk' ? 'Темна тема' : 'Dark mode')}</span>
