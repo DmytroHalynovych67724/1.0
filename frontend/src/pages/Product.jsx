@@ -32,7 +32,6 @@ const words = {
     brand: 'Marka',
     state: 'Stan',
     available: 'Dostępne',
-    region: 'Region',
     details: 'Parametry techniczne',
     fair: 'Cena rynkowa', great: 'Świetna cena', high: 'Powyżej średniej', watch: 'Obserwuj spadek ceny', watched: 'Obserwowanie włączone', similar: 'Podobne ogłoszenia', recent: 'Ostatnio oglądane', reviews: 'Opinie o sprzedawcy', addReview: 'Oceń sprzedawcę', report: 'Zgłoś ogłoszenie', reported: 'Dziękujemy. Zgłoszenie trafiło do moderacji.', inspection: 'Sprawdzone przez sprzedawcę', faq: 'Przed zakupem', warranty: 'Gwarancja', status: 'Status', negotiable: 'Możliwa negocjacja', modelOffers: 'Porównaj wszystkie oferty tego modelu', icecatSpecs: 'Dane Icecat', icecatDisclaimer: 'Dane są udostępniane „AS IS” i mogą być niepełne lub ulec zmianie.', noReviews: 'Brak opinii', newSeller: 'Nowy sprzedawca', purchaseRequired: 'Sprzedawcę można ocenić po zakończonym zakupie.', alreadyReviewed: 'Ten zakup został już oceniony.', ownListing: 'Nie możesz ocenić własnego ogłoszenia.', reviewHint: 'Ocena dotyczy całej współpracy ze sprzedawcą, nie samego urządzenia.',
   },
@@ -49,7 +48,6 @@ const words = {
     brand: 'Бренд',
     state: 'Стан',
     available: 'В наявності',
-    region: 'Регіон',
     details: 'Технічні характеристики',
     fair: 'Ринкова ціна', great: 'Чудова ціна', high: 'Вище середньої', watch: 'Стежити за зниженням', watched: 'Стеження ввімкнено', similar: 'Схожі оголошення', recent: 'Нещодавно переглянуті', reviews: 'Відгуки про продавця', addReview: 'Оцінити продавця', report: 'Поскаржитися', reported: 'Дякуємо. Скаргу передано модерації.', inspection: 'Перевірено продавцем', faq: 'Перед покупкою', warranty: 'Гарантія', status: 'Статус', negotiable: 'Можливий торг', modelOffers: 'Порівняти всі пропозиції цієї моделі', icecatSpecs: 'Дані Icecat', icecatDisclaimer: 'Дані надаються «AS IS» і можуть бути неповними або змінюватися.', noReviews: 'Відгуків ще немає', newSeller: 'Новий продавець', purchaseRequired: 'Продавця можна оцінити після завершеної покупки.', alreadyReviewed: 'Цю покупку вже оцінено.', ownListing: 'Не можна оцінити власне оголошення.', reviewHint: 'Оцінка стосується всієї співпраці з продавцем, а не лише пристрою.',
   },
@@ -66,7 +64,6 @@ const words = {
     brand: 'Brand',
     state: 'Condition',
     available: 'Available',
-    region: 'Region',
     details: 'Technical specifications',
     fair: 'Market price', great: 'Great price', high: 'Above average', watch: 'Watch price drop', watched: 'Price watch enabled', similar: 'Similar listings', recent: 'Recently viewed', reviews: 'Seller reviews', addReview: 'Rate the seller', report: 'Report listing', reported: 'Thank you. The report was sent to moderation.', inspection: 'Seller-checked', faq: 'Before you buy', warranty: 'Warranty', status: 'Status', negotiable: 'Negotiable', modelOffers: 'Compare all offers for this model', icecatSpecs: 'Icecat data', icecatDisclaimer: 'Data is provided “AS IS” and may be incomplete or change without notice.', noReviews: 'No reviews yet', newSeller: 'New seller', purchaseRequired: 'You can rate the seller after a completed purchase.', alreadyReviewed: 'This purchase has already been reviewed.', ownListing: 'You cannot review your own listing.', reviewHint: 'The rating covers the full experience with the seller, not only the device.',
   },
@@ -347,10 +344,6 @@ function ProductDetails({ id }) {
             <div>
               <dt>{c.available}</dt>
               <dd>{product.stock}</dd>
-            </div>
-            <div>
-              <dt>{c.region}</dt>
-              <dd>{product.region?.toUpperCase()}</dd>
             </div>
             <div><dt>{c.warranty}</dt><dd>{detailValues.warranty[product.warranty]?.[language] || product.warranty}</dd></div>
             <div><dt>{c.status}</dt><dd>{detailValues.status[product.status]?.[language] || product.status}</dd></div>

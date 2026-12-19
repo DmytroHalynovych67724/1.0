@@ -16,10 +16,10 @@ const copy = {
     specLimit: 'Limit sprawdzania parametrów. Spróbuj za kilka minut.', specError: 'Nie udało się sprawdzić źródeł. Spróbuj ponownie.',
     title: 'Doradca NaShary', beta: 'elektronika · dobór ofert', ai: 'AI · Groq', local: 'Wyszukiwanie', restricted: 'Tylko elektronika', setup: 'AI nie jest jeszcze podłączone. Wyszukiwanie ofert działa.',
     lead: 'AI przez Groq może się mylić. Sprawdzaj dokładny wariant; ceny i dostępność są w kartach ofert.',
-    welcome: 'Cześć! Zapytaj o parametry, porównanie lub zgodność sprzętu. Podaj model i budżet, a znajdę rzeczywiste oferty NaShary w Twoim regionie.',
+    welcome: 'Cześć! Zapytaj o parametry, porównanie lub zgodność sprzętu. Podaj model i budżet, a znajdę rzeczywiste oferty NaShary.',
     placeholder: 'Czego szukasz?', send: 'Wyślij', clear: 'Wyczyść rozmowę', close: 'Zamknij',
     showAll: 'Pokaż wszystkie wyniki', error: 'Nie udało się teraz przeszukać katalogu. Spróbuj ponownie.',
-    region: 'Oferty tylko z regionu', used: 'Używane', new: 'Nowe', verified: 'Zweryfikowany',
+    used: 'Używane', new: 'Nowe', verified: 'Zweryfikowany',
     quick: ['Czym OLED różni się od IPS?', 'Ile RAM potrzebuje laptop?', 'Używany iPhone do 2000 zł'],
   },
   uk: {
@@ -30,10 +30,10 @@ const copy = {
     specLimit: 'Досягнуто ліміту перевірок. Спробуй за кілька хвилин.', specError: 'Не вдалося перевірити джерела. Спробуй ще раз.',
     title: 'Техноконсультант NaShary', beta: 'техніка · підбір товарів', ai: 'AI · Groq', local: 'Пошук каталогу', restricted: 'Лише про техніку', setup: 'AI-консультації ще не підключені. Пошук товарів працює.',
     lead: 'AI через Groq може помилятися. Перевіряй точну версію пристрою; ціни й наявність — у картках товарів.',
-    welcome: 'Привіт! Запитай про характеристики, порівняння чи сумісність техніки. Або напиши модель і бюджет — підберу реальні оголошення NaShary у твоєму регіоні.',
+    welcome: 'Привіт! Запитай про характеристики, порівняння чи сумісність техніки. Або напиши модель і бюджет — підберу реальні оголошення NaShary.',
     placeholder: 'Що шукаєш?', send: 'Надіслати', clear: 'Очистити розмову', close: 'Закрити',
     showAll: 'Показати всі результати', error: 'Зараз не вдалося перевірити каталог. Спробуй ще раз.',
-    region: 'Пропозиції лише з регіону', used: 'Вживане', new: 'Нове', verified: 'Позначений акаунт продавця',
+    used: 'Вживане', new: 'Нове', verified: 'Позначений акаунт продавця',
     quick: ['Чим OLED відрізняється від IPS?', 'Скільки RAM потрібно ноутбуку?', 'Вживаний iPhone до 2000'],
   },
   en: {
@@ -44,10 +44,10 @@ const copy = {
     specLimit: 'Specification lookup limit reached. Try in a few minutes.', specError: 'Could not check the sources. Try again.',
     title: 'NaShary tech adviser', beta: 'electronics · product finder', ai: 'AI · Groq', local: 'Catalog search', restricted: 'Electronics only', setup: 'AI is not connected yet. Product search still works.',
     lead: 'AI via Groq can make mistakes. Verify the exact device version; prices and availability appear in product cards.',
-    welcome: 'Hi! Ask about device specifications, comparisons or compatibility. Give me a model and budget to find real NaShary offers in your region.',
+    welcome: 'Hi! Ask about device specifications, comparisons or compatibility. Give me a model and budget to find real NaShary offers.',
     placeholder: 'What are you looking for?', send: 'Send', clear: 'Clear conversation', close: 'Close',
     showAll: 'Show all results', error: 'I could not search the catalog right now. Please try again.',
-    region: 'Offers only from', used: 'Pre-owned', new: 'New', verified: 'Verified',
+    used: 'Pre-owned', new: 'New', verified: 'Verified',
     quick: ['How does OLED differ from IPS?', 'How much RAM does a laptop need?', 'Used iPhone under 2000'],
   },
 };
@@ -83,7 +83,7 @@ export default function Assistant() {
 }
 
 function CatalogSearchAssistant() {
-  const { language, region, regions, formatPrice, user, t } = useStore();
+  const { language, region, formatPrice, user, t } = useStore();
   const location = useLocation();
   const { pathname } = location;
   const c = copy[language] || copy.pl;
@@ -177,7 +177,7 @@ function CatalogSearchAssistant() {
       {open && (
         <section className="assistant-panel" id="nashary-assistant" role="dialog" aria-label={c.title}>
           <header className="assistant-panel__header">
-            <div><h3>{c.title}</h3><small>{c.region}: {regions[region].label[language]}</small></div>
+            <div><h3>{c.title}</h3></div>
             <div className="assistant-header-actions">
               {messages.length > 0 && <button type="button" onClick={clearConversation} aria-label={c.clear} title={c.clear}>↺</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label={c.close}>×</button>

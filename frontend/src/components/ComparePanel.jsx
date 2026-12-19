@@ -9,9 +9,9 @@ import { availabilityFor, supplyCopy } from '../supplyDetails.mjs';
 import { differentValues } from '../comparisonPolicy.mjs';
 
 const copy = {
-  uk: { title: 'Порівняння товарів', close: 'Закрити', clear: 'Очистити', remove: 'Видалити', price: 'Ціна', condition: 'Стан', stock: 'Наявність', region: 'Ринок продажу', new: 'Новий', used: 'Вживаний', differences: 'Лише відмінності', missing: 'Не вказано', empty: 'Додай щонайменше два товари однієї категорії, щоб порівняти їх поруч.', one: 'Додай ще товар цієї категорії для порівняння.', add: 'Додати товар', same: 'У вибраних характеристиках немає відмінностей.', feature: 'Характеристика', brand: 'Бренд', model: 'Модель' },
-  pl: { title: 'Porównanie produktów', close: 'Zamknij', clear: 'Wyczyść', remove: 'Usuń', price: 'Cena', condition: 'Stan', stock: 'Dostępność', region: 'Rynek sprzedaży', new: 'Nowy', used: 'Używany', differences: 'Tylko różnice', missing: 'Nie podano', empty: 'Dodaj przynajmniej dwa produkty jednej kategorii, aby je porównać.', one: 'Dodaj kolejny produkt tej kategorii.', add: 'Dodaj produkt', same: 'Brak różnic w wybranych parametrach.', feature: 'Parametr', brand: 'Marka', model: 'Model' },
-  en: { title: 'Product comparison', close: 'Close', clear: 'Clear', remove: 'Remove', price: 'Price', condition: 'Condition', stock: 'Availability', region: 'Sales market', new: 'New', used: 'Pre-owned', differences: 'Differences only', missing: 'Not specified', empty: 'Add at least two products from one category to compare them side by side.', one: 'Add another product from this category.', add: 'Add product', same: 'No differences in the selected specifications.', feature: 'Specification', brand: 'Brand', model: 'Model' },
+  uk: { title: 'Порівняння товарів', close: 'Закрити', clear: 'Очистити', remove: 'Видалити', price: 'Ціна', condition: 'Стан', stock: 'Наявність', new: 'Новий', used: 'Вживаний', differences: 'Лише відмінності', missing: 'Не вказано', empty: 'Додай щонайменше два товари однієї категорії, щоб порівняти їх поруч.', one: 'Додай ще товар цієї категорії для порівняння.', add: 'Додати товар', same: 'У вибраних характеристиках немає відмінностей.', feature: 'Характеристика', brand: 'Бренд', model: 'Модель' },
+  pl: { title: 'Porównanie produktów', close: 'Zamknij', clear: 'Wyczyść', remove: 'Usuń', price: 'Cena', condition: 'Stan', stock: 'Dostępność', new: 'Nowy', used: 'Używany', differences: 'Tylko różnice', missing: 'Nie podano', empty: 'Dodaj przynajmniej dwa produkty jednej kategorii, aby je porównać.', one: 'Dodaj kolejny produkt tej kategorii.', add: 'Dodaj produkt', same: 'Brak różnic w wybranych parametrach.', feature: 'Parametr', brand: 'Marka', model: 'Model' },
+  en: { title: 'Product comparison', close: 'Close', clear: 'Clear', remove: 'Remove', price: 'Price', condition: 'Condition', stock: 'Availability', new: 'New', used: 'Pre-owned', differences: 'Differences only', missing: 'Not specified', empty: 'Add at least two products from one category to compare them side by side.', one: 'Add another product from this category.', add: 'Add product', same: 'No differences in the selected specifications.', feature: 'Specification', brand: 'Brand', model: 'Model' },
 };
 
 
@@ -35,7 +35,6 @@ export default function ComparePanel({ onClose }) {
     [c.price, product => formatPrice(product.price, product.currency)],
     [c.condition, product => product.condition === 'new' ? c.new : c.used],
     [c.stock, product => sc[availabilityFor(product)]],
-    [c.region, product => product.region?.toUpperCase()],
     [c.brand, product => product.brand], [c.model, product => product.model],
     ...['marketVersion', 'firmware', 'packageContents', 'warrantyTerms'].filter(key => comparison.some(p => p.supplyDetails?.[key])).map(key => [sc[key], product => product.supplyDetails?.[key]]),
     ...keys.map(key => [specLabels[key]?.[language] || key, product => product.specs?.[key]]),

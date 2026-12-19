@@ -38,7 +38,6 @@ export const inventoryCopy = {
     access: 'Роль і доступ',
     working: 'Виконуємо дію…',
     failed: 'Не вдалося видалити оголошення. Спробуй ще раз.',
-    market: 'Ринок',
     batch: 'Партія',
   },
   pl: {
@@ -67,7 +66,6 @@ export const inventoryCopy = {
     access: 'Rola i dostęp',
     working: 'Wykonywanie działania…',
     failed: 'Nie udało się usunąć ogłoszenia. Spróbuj ponownie.',
-    market: 'Rynek',
     batch: 'Partia',
   },
   en: {
@@ -96,7 +94,6 @@ export const inventoryCopy = {
     access: 'Role and access',
     working: 'Working…',
     failed: 'Could not delete the listing. Please try again.',
-    market: 'Market',
     batch: 'Batch',
   },
 };
@@ -262,7 +259,7 @@ export default function SellerInventory({
               <Link to={`/product/${item.id}`}>{item.title}</Link>
               <small>
                 {w[inventoryCondition(item)]} · {c[item.status] || item.status} · {item.stock}{' '}
-                {c.pieces} · {w.market}: {item.region?.toUpperCase()}
+                {c.pieces}
               </small>
               {item.condition === 'new' && (
                 <small>
