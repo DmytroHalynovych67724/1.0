@@ -7,9 +7,9 @@ import { useStore } from '../store';
 import { isStaticDemo } from '../api';
 
 const demoCopy = {
-  pl: 'Wersja demonstracyjna: katalog i koszyk działają lokalnie. Konto, czat i zakupy wymagają uruchomionego serwera.',
-  uk: 'Демонстраційна версія: каталог і кошик працюють локально. Акаунт, чат і покупки потребують запущеного сервера.',
-  en: 'Demo version: the catalog and cart work locally. Accounts, chat and checkout require a running server.',
+  pl: 'Zakupy testowe działają w tej przeglądarce. Konto i czat wymagają serwera.',
+  uk: 'Тестові покупки доступні в цьому браузері. Для входу й чату потрібен сервер.',
+  en: 'Try checkout in this browser. Sign-in and chat require a server.',
 };
 
 const skipCopy = {

@@ -1,3 +1,4 @@
+import DemoOrders, { useDemoOrders } from '../components/DemoOrders';
 import PurchaseReview from '../components/PurchaseReview';
 import { ShipmentSummary, FulfillmentHistory } from '../components/Shipment';
 import SaleTerms, { SaleTermsFields } from '../components/SaleTerms';
@@ -749,6 +750,7 @@ export default function Account() {
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
   const [listings, setListings] = useState([]);
+  const [history, refreshHistory] = useDemoOrders(user);
   const [orders, setOrders] = useState([]);
   const [receiptBusy,setReceiptBusy]=useState('');
   const [conversations, setConversations] = useState([]);
@@ -870,7 +872,7 @@ export default function Account() {
               {id === 'listings'
                 ? listings.length
                 : id === 'orders'
-                  ? orders.length
+                  ? orders.length + history.length
                   : id === 'messages'
                     ? conversations.length
                     : ''}
@@ -896,7 +898,7 @@ export default function Account() {
             <button className="text-button" type="button" onClick={()=>setParams({tab:'sales'})}>{salesCopy[language].salesLink}</button>
           </article>
           <article>
-            <span className="metric">{orders.length}</span>
+            <span className="metric">{orders.length + history.length}</span>
             <h2>{salesCopy[language].purchases}</h2>
             <p>{c.orderInfo}</p>
             <button
@@ -930,7 +932,8 @@ export default function Account() {
               <h2>{salesCopy[language].purchases}</h2>
             </div>
           </div>
-          {!orders.length ? (
+          <DemoOrders orders={history} refreshHistory={refreshHistory} />
+          {!orders.length && !history.length ? (
             <div className="account-empty">
               <span>□</span>
               <p>{c.emptyOrders}</p>
