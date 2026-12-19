@@ -20,7 +20,7 @@ const copy = {
     introTag: 'Elektronika bez przepłacania',
     introTitle: 'Dobry sprzęt. Lepsza cena.',
     introText:
-      'Nowa i używana elektronika od sklepów i prywatnych sprzedawców. Porównuj, negocjuj i kupuj w swoim regionie.',
+      'Nowa i używana elektronika od sklepów i prywatnych sprzedawców. Porównuj, negocjuj i kupuj.',
     openCatalog: 'Przejdź do katalogu',
     play: 'Zagraj o rabat',
     featured: 'Wybrane okazje',
@@ -85,7 +85,7 @@ const copy = {
     introTag: 'Техніка без переплат',
     introTitle: 'Хороша техніка. Краща ціна.',
     introText:
-      'Нова та вживана електроніка від магазинів і приватних продавців. Порівнюйте, торгуйтесь і купуйте у своєму регіоні.',
+      'Нова та вживана електроніка від магазинів і приватних продавців. Порівнюйте, торгуйтесь і купуйте.',
     openCatalog: 'Перейти до каталогу',
     play: 'Зіграти за знижку',
     featured: 'Вибрані пропозиції',
@@ -150,7 +150,7 @@ const copy = {
     introTag: 'Electronics without overpaying',
     introTitle: 'Good tech. Better price.',
     introText:
-      'New and pre-owned electronics from stores and private sellers. Compare, negotiate and buy in your region.',
+      'New and pre-owned electronics from stores and private sellers. Compare, negotiate and buy.',
     openCatalog: 'Browse catalog',
     play: 'Play for a discount',
     featured: 'Featured deals',

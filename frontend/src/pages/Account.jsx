@@ -391,7 +391,7 @@ export function ListingForm({ initial, initialCondition, onClose, onSaved, regio
       if (!page) onClose();
     } catch (error) {
       setSaveError(error.code === 'INVENTORY_CODE_CONFLICT'
-        ? (language === 'uk' ? 'Цей SKU і партія вже є у твоєму списку на цьому ринку. Зміни залишок наявної позиції або вкажи іншу партію.' : language === 'pl' ? 'Ten SKU i partia już istnieją na Twoim rynku. Zmień stan istniejącej pozycji lub podaj inną partię.' : 'This SKU and batch already exist in your market. Update the existing stock or use a different batch.')
+        ? (language === 'uk' ? 'Цей SKU і партія вже є у твоєму списку. Зміни залишок наявної позиції або вкажи іншу партію.' : language === 'pl' ? 'Ten SKU i partia już istnieją na Twojej liście. Zmień stan istniejącej pozycji lub podaj inną partię.' : 'This SKU and batch already exist in your listings. Update the existing stock or use a different batch.')
         : error.message);
     } finally {
       setBusy(false);

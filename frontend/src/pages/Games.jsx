@@ -26,7 +26,7 @@ const text = {
     precisionExpired: 'Sesja wygasła. Uruchom grę ponownie.', timingError: 'Nie udało się potwierdzić czasu. Sprawdź połączenie i spróbuj ponownie.', checking: 'Sprawdzam wynik…',
     review: 'Sprawdź odpowiedzi', yourAnswer: 'Twoja odpowiedź', correctAnswer: 'Poprawna odpowiedź', quizUsed: 'Dzisiejsza próba została już zakończona.', tomorrow: 'Kolejna próba jutro.',
     loading: 'Ładuję pytania…', retry: 'Spróbuj ponownie',
-    chooseMarket: 'Wybierz region i spróbuj ponownie.',
+    chooseMarket: 'Odśwież stronę i spróbuj ponownie.',
     quizResume: 'Wczytaj aktualne pytanie i spróbuj ponownie.',
     boardExpired: 'Sesja wygasła lub jest niedostępna. Zacznij od nowej planszy.',
     boardResume: 'Plansza się zmieniła. Wybierz wolne pole lub zacznij nową grę.',
@@ -49,7 +49,7 @@ const text = {
     precisionExpired: 'Сесія завершилася. Запусти гру знову.', timingError: 'Не вдалося підтвердити час. Перевір з’єднання й спробуй знову.', checking: 'Перевіряю результат…',
     review: 'Переглянути відповіді', yourAnswer: 'Твоя відповідь', correctAnswer: 'Правильна відповідь', quizUsed: 'Сьогоднішню спробу вже завершено.', tomorrow: 'Наступна спроба завтра.',
     loading: 'Завантажую запитання…', retry: 'Спробувати знову',
-    chooseMarket: 'Вибери регіон і спробуй знову.',
+    chooseMarket: 'Онови сторінку й спробуй ще раз.',
     quizResume: 'Завантаж поточне запитання й спробуй знову.',
     boardExpired: 'Сесія завершилася або недоступна. Почни нову гру.',
     boardResume: 'Поле змінилося. Обери вільну клітинку або почни нову гру.',
@@ -71,7 +71,7 @@ const text = {
     precisionExpired: 'This session expired. Start the game again.', timingError: 'Could not confirm timing. Check your connection and try again.', checking: 'Checking the result…',
     review: 'Review your answers', yourAnswer: 'Your answer', correctAnswer: 'Correct answer', quizUsed: 'Today’s attempt has already been completed.', tomorrow: 'Next attempt tomorrow.',
     loading: 'Loading questions…', retry: 'Try again',
-    chooseMarket: 'Choose a region and try again.',
+    chooseMarket: 'Refresh the page and try again.',
     quizResume: 'Reload the current question and try again.',
     boardExpired: 'This session expired or is unavailable. Start a new board.',
     boardResume: 'The board changed. Choose an empty cell or start a new board.',
@@ -328,7 +328,6 @@ function GamesContent({ game }) {
           {quizLoading && <div className="game-loading-state"><span className="assistant-typing"><i /><i /><i /></span><p>{c.loading}</p></div>}
           {!quizLoading && quizError && <div className="game-error-state"><p role="alert">{gameStatus(quizError, c, game)}</p><button className="quiet-button" type="button" onClick={() => { setQuizLoading(true); setQuizError(''); setQuizReload((value) => value + 1); }}>{c.retry}</button></div>}
           {currentQuestion && !quizResult && !quizError && <div className="quiz">
-            <p className="sales-note">{language === 'uk' ? 'Нагорода для ринку' : language === 'en' ? 'Reward market' : 'Rynek nagrody'}: {challenge.region?.toUpperCase()}</p>
             <div className="quiz-progress"><span>{c.question} {quizIndex + 1} {c.of} {challenge.total}</span><i><b style={{ width: `${((quizIndex + 1) / challenge.total) * 100}%` }} /></i></div>
             <b>{currentQuestion.prompt}</b>
             {currentQuestion.options.map((option) => <button disabled={quizBusy} type="button" key={option.value} onClick={() => answerQuiz(option.value)}>{option.label}</button>)}

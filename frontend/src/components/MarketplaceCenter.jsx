@@ -46,7 +46,6 @@ function savedSearchUrl(item) {
   const params = new URLSearchParams(item.query);
   const condition = params.get('condition');
   params.delete('condition');
-  params.set('region', item.region);
   return `${sectionPath(condition === 'new' || condition === 'used' ? condition : 'all')}?${params}`;
 }
 
@@ -137,7 +136,7 @@ export default function MarketplaceCenter() {
         <header><h2>{c.saved}</h2><Link to="/catalog">{c.catalog}</Link></header>
         {data.searches.length ? <div className="saved-search-list">
           {data.searches.map((item) => <article key={item.id}>
-            <div><b>{item.query?.q || item.name}</b><small>{item.region.toUpperCase()}{item.matches != null && ` · ${c.matches}: ${item.matches}`}</small></div>
+            <div><b>{item.query?.q || item.name}</b>{item.matches != null && <small>{c.matches}: {item.matches}</small>}</div>
             <Link to={savedSearchUrl(item)} aria-label={`${c.open} · ${item.query?.q || item.name}`}>→</Link>
             <button type="button" disabled={Boolean(removing)} aria-label={`${c.remove} · ${item.query?.q || item.name}`} onClick={() => remove('searches', item.id)}>×</button>
           </article>)}
@@ -158,7 +157,7 @@ export default function MarketplaceCenter() {
         {data.trade.length ? <div className="trade-history">
           {data.trade.map((item) => <article key={item.id}>
             <span>{item.brand}</span><b>{item.model}</b><strong>{formatPrice(item.estimate, item.currency)}</strong>
-            <small>{c.conditions[item.condition]}{item.region && ` · ${item.region.toUpperCase()}`}</small>
+            <small>{c.conditions[item.condition]}</small>
           </article>)}
         </div> : <p className="soft-empty">{c.noTrade}</p>}
       </section>

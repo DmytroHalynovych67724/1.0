@@ -62,7 +62,7 @@ const copy = {
     compare: 'Porównaj',
     selected: 'wybrano',
     model: 'Model', saveSearch: 'Zapisz wyszukiwanie', savedSearch: 'Wyszukiwanie zapisane', more: 'Pokaż więcej', less: 'Pokaż mniej', seller: 'Sprzedawca', private: 'Osoba prywatna', store: 'Sklep', delivery: 'Odbiór i dostawa', shipping: 'Dostawa', pickup: 'Odbiór osobisty', trust: 'Wiarygodność i oferta', verified: 'Zweryfikowany sprzedawca', negotiable: 'Możliwa negocjacja', warranty: 'Z gwarancją', urgent: 'Pilne', city: 'Miasto', anyCity: 'Wszystkie miasta',
-    favorites: 'Ulubione', favoriteEmpty: 'Nie masz jeszcze ulubionych ofert w tym regionie.', allOffers: 'Wszystkie oferty', discovery: 'Szybki wybór',
+    favorites: 'Ulubione', favoriteEmpty: 'Nie masz jeszcze ulubionych ofert.', allOffers: 'Wszystkie oferty', discovery: 'Szybki wybór',
   },
   uk: {
     reset: 'Очистити',
@@ -88,7 +88,7 @@ const copy = {
     compare: 'Порівняти',
     selected: 'вибрано',
     model: 'Модель', saveSearch: 'Зберегти пошук', savedSearch: 'Пошук збережено', more: 'Показати більше', less: 'Показати менше', seller: 'Продавець', private: 'Приватна особа', store: 'Магазин', delivery: 'Отримання і доставка', shipping: 'Доставка', pickup: 'Самовивіз', trust: 'Довіра та пропозиція', verified: 'Перевірений продавець', negotiable: 'Можливий торг', warranty: 'З гарантією', urgent: 'Терміново', city: 'Місто', anyCity: 'Усі міста',
-    favorites: 'Обране', favoriteEmpty: 'У цьому регіоні ще немає обраних оголошень.', allOffers: 'Усі оголошення', discovery: 'Швидкий вибір',
+    favorites: 'Обране', favoriteEmpty: 'В обраному поки порожньо.', allOffers: 'Усі оголошення', discovery: 'Швидкий вибір',
   },
   en: {
     reset: 'Clear',
@@ -114,7 +114,7 @@ const copy = {
     compare: 'Compare',
     selected: 'selected',
     model: 'Model', saveSearch: 'Save search', savedSearch: 'Search saved', more: 'Show more', less: 'Show less', seller: 'Seller', private: 'Private seller', store: 'Store', delivery: 'Delivery & pickup', shipping: 'Shipping', pickup: 'Pickup', trust: 'Trust & offer', verified: 'Verified seller', negotiable: 'Negotiable', warranty: 'With warranty', urgent: 'Urgent', city: 'City', anyCity: 'All cities',
-    favorites: 'Favourites', favoriteEmpty: 'You have no favourite listings in this region yet.', allOffers: 'All listings', discovery: 'Quick choice',
+    favorites: 'Favourites', favoriteEmpty: 'You have no favourite listings yet.', allOffers: 'All listings', discovery: 'Quick choice',
   },
 };
 

@@ -12,9 +12,9 @@ const words = {
 };
 
 const marketCopy = {
-  pl: ['Pamięć (opcjonalnie)', 'Mediana cen ofert', 'Za mało danych do wyceny', 'Potrzeba co najmniej dwóch aktywnych ofert tej samej wersji i stanu w tym regionie.', 'Oferty referencyjne', 'Inny lub niepodany stan', 'To ceny ogłoszeń, nie ceny sprzedaży ani oferta odkupu.', 'Porównaj ogłoszenia tego samego modelu. Możesz zawęzić wyniki do pojemności pamięci.', 'Zakres cen ofert'],
-  uk: ['Накопичувач (необов’язково)', 'Медіана цін оголошень', 'Замало даних для оцінки', 'Потрібні щонайменше дві активні пропозиції тієї самої моделі й стану в цьому регіоні.', 'Оголошення для орієнтиру', 'Інший або невказаний стан', 'Це ціни в оголошеннях. Фактична ціна продажу й сума викупу можуть відрізнятися.', 'Порівняй ціни на ту саму модель. За бажанням уточни обсяг накопичувача.', 'Діапазон цін оголошень'],
-  en: ['Storage (optional)', 'Median asking price', 'Too few comparable listings', 'At least two active offers for the same model and condition are needed in this market.', 'Reference listings', 'Different or unknown condition', 'These are asking prices. Actual sale and buyback prices may differ.', 'Compare prices for the same model. Specify storage to narrow the results.', 'Asking price range'],
+  pl: ['Pamięć (opcjonalnie)', 'Mediana cen ofert', 'Za mało danych do wyceny', 'Potrzeba co najmniej dwóch aktywnych ofert tej samej wersji i stanu.', 'Oferty referencyjne', 'Inny lub niepodany stan', 'To ceny ogłoszeń, nie ceny sprzedaży ani oferta odkupu.', 'Porównaj ogłoszenia tego samego modelu. Możesz zawęzić wyniki do pojemności pamięci.', 'Zakres cen ofert'],
+  uk: ['Накопичувач (необов’язково)', 'Медіана цін оголошень', 'Замало даних для оцінки', 'Потрібні щонайменше дві активні пропозиції тієї самої моделі й стану.', 'Оголошення для орієнтиру', 'Інший або невказаний стан', 'Це ціни в оголошеннях. Фактична ціна продажу й сума викупу можуть відрізнятися.', 'Порівняй ціни на ту саму модель. За бажанням уточни обсяг накопичувача.', 'Діапазон цін оголошень'],
+  en: ['Storage (optional)', 'Median asking price', 'Too few comparable listings', 'At least two active offers for the same model and condition are needed.', 'Reference listings', 'Different or unknown condition', 'These are asking prices. Actual sale and buyback prices may differ.', 'Compare prices for the same model. Specify storage to narrow the results.', 'Asking price range'],
 };
 const errors = {
   pl: {
@@ -37,7 +37,7 @@ const errors = {
 const categories = ['Smartfony', 'Laptopy', 'Tablety', 'Gaming', 'Audio'];
 
 export default function TradeIn() {
-  const { language, region, regions, formatPrice } = useStore();
+  const { language, region, formatPrice } = useStore();
   const c = words[language] || words.pl;
   const navigate = useNavigate();
   const [storageLabel, medianLabel, insufficient, insufficientHelp, references, otherGrade, askingNote, pageLead, rangeLabel] = marketCopy[language] || marketCopy.pl;
@@ -111,7 +111,6 @@ export default function TradeIn() {
         <aside className="trade-market-result">
           <div className="trade-result-heading">
             <h2>{currentResult?.range ? medianLabel : c.result}</h2>
-            <span className="trade-region">{regions[region].label[language]}</span>
           </div>
           <div role="status">
             {currentResult?.range ? (

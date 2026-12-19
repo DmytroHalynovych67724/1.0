@@ -89,7 +89,7 @@ const checkoutErrorCopy = {
   PRODUCT_UNAVAILABLE: { pl: "Co najmniej jedna oferta jest niedostępna. Sprawdź koszyk.", uk: "Щонайменше одне оголошення недоступне. Перевір кошик.", en: "At least one listing is unavailable. Check your cart." },
   INSUFFICIENT_STOCK: { pl: "Brakuje sztuk co najmniej jednego produktu. Sprawdź ilości w koszyku.", uk: "Щонайменше одного товару бракує в наявності. Перевір кількість у кошику.", en: "There is not enough stock for at least one item. Check the quantities in your cart." },
   OWN_PRODUCT_PURCHASE: { pl: "Nie możesz kupić własnej oferty.", uk: "Ти не можеш купити власний товар.", en: "You cannot buy your own listing." },
-  MIXED_REGIONS: { pl: "W jednym zamówieniu mogą być tylko produkty z tego samego regionu.", uk: "В одному замовленні можуть бути лише товари з одного регіону.", en: "An order can contain items from only one region." },
+  MIXED_REGIONS: { pl: "Te produkty wymagają osobnych zamówień.", uk: "Оформіть ці товари окремими замовленнями.", en: "Please order these items separately." },
   ORDER_TOTAL_TOO_LARGE: { pl: "Wartość zamówienia jest zbyt wysoka. Zmniejsz liczbę produktów.", uk: "Сума замовлення завелика. Зменш кількість товарів.", en: "The order total is too high. Reduce the number of items." },
   DELIVERY_OPTION_UNAVAILABLE: { pl: "Wybrany sposób dostawy jest niedostępny dla tego koszyka.", uk: "Вибраний спосіб отримання недоступний для цього кошика.", en: "The selected delivery option is unavailable for this cart." },
   PICKUP_REQUIRES_ONE_SELLER: { pl: "Odbiór osobisty jest możliwy dla zamówień u jednego sprzedawcy.", uk: "Самовивіз доступний для замовлень в одного продавця.", en: "Personal collection is available for orders from a single seller." },
