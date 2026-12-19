@@ -1,6 +1,8 @@
+import DemoOrders, { useDemoOrders } from '../components/DemoOrders';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { placeDemoOrder } from '../demoOrders.mjs';
 import ProductImage from '../components/ProductImage';
 import dpdLogo from '../../assets/carriers/dpd.png';
 import novaPoshtaLogo from '../../assets/carriers/nova-poshta.png';
@@ -127,6 +129,7 @@ export default function Cart() {
   const [promoCode, setPromoCode] = useState('');
   const [checkout, setCheckout] = useState({ name: '', phone: '', email: '', deliveryOption: '', paymentMethod: '', address: '', city: '', postalCode: '', country: '', deliveryPoint: '', comment: '' });
   const [busy, setBusy] = useState(false);
+  const [history, refreshHistory] = useDemoOrders(user);
   const [demoReceipt, setDemoReceipt] = useState(null);
   const submitting = useRef(false);
   const region = cart[0]?.product.region || selectedRegion || 'pl';
@@ -164,7 +167,11 @@ export default function Cart() {
     if (mixedCart) return flash(test.mixed);
     if (!selectedDelivery || !selectedPayment) return flash(c.unavailable);
     if (simulatedCart) {
-      setDemoReceipt({ delivery: selectedDelivery.id, total, currency });
+      const orders = placeDemoOrder(user, cart, selectedDelivery.id, shipping, currency);
+      if (!orders) return flash(oc.unavailable);
+      refreshHistory();
+      setDemoReceipt(orders[0].id);
+      window.scrollTo(0, 0);
       setCart([]);
       return;
     }
@@ -221,16 +228,17 @@ export default function Cart() {
     }
   };
 
-  if (!cart.length && demoReceipt) return <div className="shell empty-cart">
-    <h1>{test.saved}</h1>
-    <p>{test.note}</p>
-    <p>{localized(deliveryNames, demoReceipt.delivery, language)} · {formatPrice(demoReceipt.total, demoReceipt.currency)}</p>
-    <Link className="primary-button" to="/catalog">{t('continue')}</Link>
-  </div>;
-
-  if (!cart.length) return <div className="shell empty-cart"><h1>{t('cartEmpty')}</h1><p>{c.hint}</p><Link className="primary-button" to="/catalog">{t('continue')}</Link></div>;
+  if (!cart.length) return (
+    <div className="shell cart-history">
+      <h1>{demoReceipt && history[0]?.id === demoReceipt && history[0].status === 'placed' ? test.saved : t('cartEmpty')}</h1>
+      {!history.length && <p>{c.hint}</p>}
+      <Link className="quiet-button" to="/catalog">{t('continue')}</Link>
+      <DemoOrders orders={history} refreshHistory={refreshHistory} />
+    </div>
+  );
 
   return (
+    <>
     <form className="cart-page-react shell" onSubmit={submit}>
       <section className="cart-lines">
         <div className="page-heading page-heading--compact"><h1>{t('cartTitle')}</h1></div>
@@ -303,5 +311,7 @@ export default function Cart() {
         </>}
       </aside>
     </form>
+    {!!history.length && <div className="shell cart-history"><DemoOrders orders={history} refreshHistory={refreshHistory} /></div>}
+    </>
   );
 }
